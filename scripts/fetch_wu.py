@@ -29,7 +29,10 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "data" / "srazky_wu.csv"
-FIELDS = ["cas_utc", "stanice", "srazka_mm"]
+FIELDS = ["cas_utc", "stanice", "srazka_mm", "surova_mm", "kontrola"]
+OFFICIAL = ROOT / "docs" / "data" / "srazky.csv"
+MAX_MM_H = 30.0       # víc za hodinu je u nás téměř vyloučené → chyba čidla
+SUSPECT_MM_H = 3.0    # tolik a víc, zatímco ČHMÚ v okolí ±3 h nenaměřil nic → chyba
 STATIONS = ["IZAJEO6", "ISTRAI39"]
 TZ = ZoneInfo("Europe/Prague")
 API = "https://api.weather.com/v2/pws"
@@ -106,7 +109,36 @@ def load() -> dict[tuple[str, str], dict]:
         return {(r["cas_utc"], r["stanice"]): r for r in csv.DictReader(f)}
 
 
+def quality(rows: dict[tuple[str, str], dict]) -> int:
+    """Automatická kontrola: podezřelé hodnoty vyřadí (srazka_mm prázdná, surová hodnota zůstane)."""
+    off: dict[dt.datetime, float] = defaultdict(float)
+    if OFFICIAL.exists():
+        with OFFICIAL.open(encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r["srazka_mm"]:
+                    t = dt.datetime.fromisoformat(r["cas_utc"].replace("Z", "+00:00"))
+                    off[t] = max(off[t], float(r["srazka_mm"]))
+    bad = 0
+    for (t, _), r in rows.items():
+        raw = r.get("surova_mm") or r.get("srazka_mm") or "0"
+        v = float(raw)
+        r["surova_mm"] = raw
+        tt = dt.datetime.fromisoformat(t.replace("Z", "+00:00"))
+        near = [off.get(tt + dt.timedelta(hours=k)) for k in range(-3, 4)]
+        known = [x for x in near if x is not None]
+        if v > MAX_MM_H:
+            r["srazka_mm"], r["kontrola"] = "", f"vyřazeno: více než {MAX_MM_H:g} mm/h"
+        elif v >= SUSPECT_MM_H and known and max(known) == 0:
+            r["srazka_mm"], r["kontrola"] = "", "vyřazeno: ČHMÚ v okolí ±3 h bez srážek"
+        else:
+            r["srazka_mm"], r["kontrola"] = raw, "ok"
+        bad += r["kontrola"] != "ok"
+    return bad
+
+
 def save(rows: dict[tuple[str, str], dict]) -> None:
+    bad = quality(rows)
+    print(f"WU: kontrola kvality vyřadila {bad} hodinových hodnot")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with OUT.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
@@ -145,7 +177,7 @@ def main() -> int:
         hourly = hourly_from_obs(obs)
         # poslední (neúplnou) hodinu neukládat jako hotovou – přepíše se příště
         for t, v in hourly.items():
-            existing[(t, st)] = {"cas_utc": t, "stanice": st, "srazka_mm": f"{v:g}"}
+            existing[(t, st)] = {"cas_utc": t, "stanice": st, "srazka_mm": f"{v:g}", "surova_mm": f"{v:g}"}
         print(f"WU {st}: {len(obs)} pozorování → {len(hourly)} hodin")
     save(existing)
     print(f"WU: nových řádků {len(existing) - before}")
