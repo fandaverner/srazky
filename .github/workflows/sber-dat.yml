@@ -32,20 +32,32 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Instalace matplotlib
-        run: pip install matplotlib==3.9.2
+      - name: Instalace knihoven
+        run: pip install matplotlib==3.9.2 numpy==2.1.3 openpyxl==3.1.5 python-pptx==1.0.2
 
       - name: Stažení dat
         run: python scripts/fetch.py --backfill "${{ github.event.inputs.backfill || '0' }}"
 
+      - name: Neoficiální stanice (Weather Underground)
+        run: python scripts/fetch_wu.py
+        continue-on-error: true
+        env:
+          WU_API_KEY: ${{ secrets.WU_API_KEY }}
+
+      - name: Analýza vlivu stanic
+        run: python scripts/analyza.py
+
       - name: Graf PNG
         run: python scripts/plot.py 30
+
+      - name: Export Excel a PowerPoint
+        run: python scripts/export.py
 
       - name: Commit dat
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
-          git add docs/data docs/graf.png
+          git add docs/data docs/graf.png docs/export
           if git diff --cached --quiet; then
             echo "Žádná nová data."
             exit 0

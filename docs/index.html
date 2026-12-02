@@ -10,50 +10,70 @@
   color-scheme: light;
   --surface: #ffffff; --surface-2: #f5f5f4; --border: #e2e2e0;
   --text: #191919; --text-2: #666666; --grid: #ececea;
-  --s-level: #257de0; --s-hvoz: #f47230; --s-stra: #00b894; --thr: #8a8a8a;
+  --s-level: #257de0; --s-hvoz: #f47230; --s-stra: #00b894; --s-wu1: #6a4ce2; --s-wu2: #e2508c; --thr: #8a8a8a;
+  --warn-bg: #fff4d6; --warn-text: #6b4e00;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --surface: #191919; --surface-2: #232322; --border: #333331;
-    --text: #efefef; --text-2: #9c9c9c; --grid: #2b2b2a;
-    --s-level: #338ced; --s-hvoz: #e76624; --s-stra: #00a888; --thr: #7a7a7a;
+    --surface: #191919; --surface-2: #262625; --border: #3a3a38;
+    --text: #efefef; --text-2: #a8a8a8; --grid: #2b2b2a;
+    --s-level: #338ced; --s-hvoz: #e76624; --s-stra: #00a888; --s-wu1: #9887ef; --s-wu2: #e24d8b; --thr: #7a7a7a;
+    --warn-bg: #3a3017; --warn-text: #f2d48a;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: #191919; --surface-2: #232322; --border: #333331;
-  --text: #efefef; --text-2: #9c9c9c; --grid: #2b2b2a;
-  --s-level: #338ced; --s-hvoz: #e76624; --s-stra: #00a888; --thr: #7a7a7a;
+  --surface: #191919; --surface-2: #262625; --border: #3a3a38;
+  --text: #efefef; --text-2: #a8a8a8; --grid: #2b2b2a;
+  --s-level: #338ced; --s-hvoz: #e76624; --s-stra: #00a888; --s-wu1: #9887ef; --s-wu2: #e24d8b; --thr: #7a7a7a;
+  --warn-bg: #3a3017; --warn-text: #f2d48a;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--surface); color: var(--text);
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
 h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 36px 0 6px; }
 .sub { color: var(--text-2); margin: 0 0 20px; font-size: 14px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-.tile .k { color: var(--text-2); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.tile.wu { border-style: dashed; }
+.tile .k { color: var(--text-2); font-size: 13px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tile .n { color: var(--text-2); font-size: 12px; }
-.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.hatch { background-image: repeating-linear-gradient(45deg, var(--surface-2) 0 2px, transparent 2px 4px) !important; border: 1.5px solid currentColor; }
+.badge { background: var(--warn-bg); color: var(--warn-text); font-size: 11px; border-radius: 4px; padding: 0 5px; font-weight: 600; }
+.note { background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: 0 0 16px; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .seg button { background: transparent; color: var(--text); border: 0; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
 .label { color: var(--text-2); font-size: 13px; margin-right: 2px; }
-#chart { width: 100%; height: 720px; }
-footer { color: var(--text-2); font-size: 13px; margin-top: 16px; }
+#chart { width: 100%; height: 760px; }
+#lagchart { width: 100%; height: 320px; }
+.tbl { width: 100%; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--text-2); font-weight: 600; font-size: 13px; }
+td.num, th.num { text-align: right; }
+.lead { font-size: 16px; margin: 0 0 12px; }
+.downloads { display: flex; flex-wrap: wrap; gap: 12px; }
+.downloads a { display: inline-flex; flex-direction: column; text-decoration: none; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; min-width: 220px; }
+.downloads a span { color: var(--text-2); font-size: 13px; }
+.downloads a:hover { border-color: var(--s-level); }
+footer { color: var(--text-2); font-size: 13px; margin-top: 32px; }
 footer a { color: inherit; }
-#err { color: #c0392b; }
+#err { color: #d9534f; }
 </style>
 </head>
 <body>
 <main>
   <h1>Hladina Červeného potoka v Hořovicích a srážky</h1>
-  <p class="sub">Vodní stav stanice Hořovice (10min) a hodinové srážky ze stanic Hvozdec-Mrtník a Strašice. Časy v místním čase.</p>
+  <p class="sub">Vodní stav stanice Hořovice (10min) a hodinové srážky z oficiálních stanic ČHMÚ a dvou neoficiálních amatérských stanic. Časy v místním čase.</p>
 
   <div class="tiles" id="tiles"></div>
 
@@ -68,22 +88,47 @@ footer a { color: inherit; }
     </div>
   </div>
   <div id="chart"></div>
+  <p class="note" id="wunote" hidden>Šrafované sloupce jsou <b>neoficiální</b> amatérské stanice Weather Underground. Mohou v nich být občas chyby měření.</p>
   <p id="err"></p>
+
+  <h2>Která stanice má největší vliv na hladinu</h2>
+  <p class="lead" id="an-lead"></p>
+  <div class="tbl"><table id="an-table"></table></div>
+  <div id="lagchart"></div>
+  <p class="sub" id="an-method"></p>
+
+  <h3 style="font-size:16px;margin:20px 0 6px">Poslední srážkové epizody</h3>
+  <p class="sub" style="margin-bottom:8px">Úhrn za 24 h (≥ 5 mm na některé stanici) a nejvyšší vzestup hladiny do 48 h.</p>
+  <div class="tbl"><table id="ep-table"></table></div>
+
+  <h2>Export</h2>
+  <p class="sub">Generuje se automaticky při každém stažení dat.</p>
+  <div class="downloads">
+    <a href="export/hladina_srazky.xlsx" download>Excel s tabulkami a grafy<span>hladina_srazky.xlsx</span></a>
+    <a href="export/prezentace.pptx" download>Hotová prezentace<span>prezentace.pptx</span></a>
+    <a href="graf.png" download>Obrázek grafu 30 dní<span>graf.png</span></a>
+  </div>
+
   <footer>
-    Zdroj: <a href="https://opendata.chmi.cz/">ČHMÚ open data</a> (provozní, neověřená data).
-    Data: <a href="data/horovice.csv">horovice.csv</a>, <a href="data/srazky.csv">srazky.csv</a>.
+    Zdroj: <a href="https://opendata.chmi.cz/">ČHMÚ open data</a> (provozní, neověřená data) a
+    <a href="https://www.wunderground.com/dashboard/pws/IZAJEO6">IZAJEO6</a>, <a href="https://www.wunderground.com/dashboard/pws/ISTRAI39">ISTRAI39</a> (Weather Underground, neoficiální).
+    Data: <a href="data/horovice.csv">horovice.csv</a>, <a href="data/srazky.csv">srazky.csv</a>, <a href="data/srazky_wu.csv">srazky_wu.csv</a>, <a href="data/analyza.json">analyza.json</a>.
     Čárkované čáry = stupně povodňové aktivity (SPA) pro Hořovice.
   </footer>
 </main>
 <script>
 const SPA = [{v: 90, t: '1. SPA'}, {v: 110, t: '2. SPA'}, {v: 140, t: '3. SPA'}];
+// panel 0 = okolí Hvozdce, panel 1 = okolí Strašic
 const STATIONS = [
-  {id: 'P1HVOZ01', name: 'Hvozdec-Mrtník', color: '--s-hvoz'},
-  {id: 'L2STRA01', name: 'Strašice', color: '--s-stra'},
+  {id: 'P1HVOZ01', name: 'Hvozdec-Mrtník', color: '--s-hvoz', panel: 0, wu: false},
+  {id: 'IZAJEO6', name: 'Zaječov (WU)', color: '--s-wu1', panel: 0, wu: true},
+  {id: 'L2STRA01', name: 'Strašice', color: '--s-stra', panel: 1, wu: false},
+  {id: 'ISTRAI39', name: 'Strašice (WU)', color: '--s-wu2', panel: 1, wu: true},
 ];
+const SNAME = Object.fromEntries(STATIONS.map(s => [s.id, s]));
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const state = {days: 7, agg: 'h'};
-let H = [], R = {};
+let H = [], R = {}, AN = null;
 
 function parseCSV(t) {
   const [head, ...lines] = t.trim().split('\n');
@@ -92,18 +137,23 @@ function parseCSV(t) {
 }
 const num = s => (s === '' || s == null) ? null : +s;
 const fmt = (v, d = 0) => v == null ? '–' : v.toLocaleString('cs-CZ', {minimumFractionDigits: d, maximumFractionDigits: d});
+const get = (u, kind) => fetch(u + '?t=' + Date.now()).then(x => x.ok ? x[kind]() : null).catch(() => null);
+const label = s => s.name + (s.wu ? ' – neoficiální' : '');
+const dotHtml = s => `<span class="dot${s.wu ? ' hatch' : ''}" style="background:var(${s.color});color:var(${s.color})"></span>`;
 
 async function load() {
-  const bust = '?t=' + Date.now();
-  const [hTxt, rTxt] = await Promise.all([
-    fetch('data/horovice.csv' + bust).then(x => x.text()),
-    fetch('data/srazky.csv' + bust).then(x => x.text()),
+  const [hTxt, rTxt, wTxt, an] = await Promise.all([
+    get('data/horovice.csv', 'text'), get('data/srazky.csv', 'text'), get('data/srazky_wu.csv', 'text'), get('data/analyza.json', 'json'),
   ]);
+  if (!hTxt) throw new Error('chybí horovice.csv');
   H = parseCSV(hTxt).map(r => ({t: new Date(r.cas_utc), h: num(r.hladina_cm), q: num(r.prutok_m3s), w: num(r.teplota_c)}));
   for (const s of STATIONS) R[s.id] = [];
-  // hodinová srážka SRA1H je úhrn za hodinu končící časem záznamu
-  for (const r of parseCSV(rTxt)) if (R[r.stanice]) R[r.stanice].push({t: new Date(r.cas_utc), v: num(r.srazka_mm)});
+  // hodinová srážka je úhrn za hodinu končící časem záznamu
+  for (const txt of [rTxt, wTxt]) if (txt) for (const r of parseCSV(txt)) if (R[r.stanice]) R[r.stanice].push({t: new Date(r.cas_utc), v: num(r.srazka_mm)});
+  for (const s of STATIONS) R[s.id].sort((a, b) => a.t - b.t);
+  AN = an;
 }
+const active = () => STATIONS.filter(s => R[s.id].length);
 
 function tiles() {
   const last = [...H].reverse().find(r => r.h != null);
@@ -116,12 +166,13 @@ function tiles() {
       <div class="v">${fmt(last.h)} cm</div><div class="n">${d == null ? '' : (d > 0 ? '+' : '') + fmt(d) + ' cm za 24 h · '}${last.t.toLocaleString('cs-CZ')}</div></div>`);
     out.push(`<div class="tile"><div class="k">Průtok</div><div class="v">${fmt(last.q, 3)} m³/s</div><div class="n">teplota vody ${fmt(last.w, 1)} °C</div></div>`);
   }
-  for (const s of STATIONS) {
+  for (const s of active()) {
     const sum = R[s.id].filter(r => r.t > since && r.v != null).reduce((a, r) => a + r.v, 0);
-    out.push(`<div class="tile"><div class="k"><span class="dot" style="background:var(${s.color})"></span>${s.name}</div>
+    out.push(`<div class="tile${s.wu ? ' wu' : ''}"><div class="k">${dotHtml(s)}${s.name}${s.wu ? '<span class="badge">neoficiální</span>' : ''}</div>
       <div class="v">${fmt(sum, 1)} mm</div><div class="n">srážky za posledních 24 h</div></div>`);
   }
   document.getElementById('tiles').innerHTML = out.join('');
+  document.getElementById('wunote').hidden = !active().some(s => s.wu);
 }
 
 function daily(arr) {
@@ -135,43 +186,100 @@ function daily(arr) {
   return [...m].sort((a, b) => a[0] - b[0]).map(([k, v]) => ({t: new Date(k), v: Math.round(v * 10) / 10}));
 }
 
+function hoverlabel() {
+  return {bgcolor: css('--surface-2'), bordercolor: css('--border'), font: {color: css('--text'), size: 13}};
+}
+
 function draw() {
-  const end = H.length ? Math.max(H.at(-1).t, ...STATIONS.map(s => R[s.id].at(-1)?.t || 0)) : Date.now();
-  const all = [H[0]?.t, ...STATIONS.map(s => R[s.id][0]?.t)].filter(Boolean);
+  const st = active();
+  const end = H.length ? Math.max(H.at(-1).t, ...st.map(s => R[s.id].at(-1)?.t || 0)) : Date.now();
+  const all = [H[0]?.t, ...st.map(s => R[s.id][0]?.t)].filter(Boolean);
   const start = state.days ? end - state.days * 86400e3 : Math.min(...all);
-  const text = css('--text'), text2 = css('--text-2'), grid = css('--grid');
+  const text = css('--text'), text2 = css('--text-2'), grid = css('--grid'), surf = css('--surface');
   const traces = [{
     x: H.map(r => r.t), y: H.map(r => r.h), name: 'Hladina Hořovice', type: 'scatter', mode: 'lines',
     line: {color: css('--s-level'), width: 2}, xaxis: 'x', yaxis: 'y',
     hovertemplate: '%{y} cm<extra>Hladina</extra>',
   }];
-  STATIONS.forEach((s, i) => {
+  const series = {};
+  for (const s of st) {
     const d = state.agg === 'd' ? daily(R[s.id]) : R[s.id];
+    series[s.id] = d;
+    const c = css(s.color);
     traces.push({
-      x: d.map(r => state.agg === 'h' ? new Date(r.t - 1800e3) : r.t), y: d.map(r => r.v), name: s.name, type: 'bar',
-      marker: {color: css(s.color)}, xaxis: 'x', yaxis: i ? 'y3' : 'y2',
-      hovertemplate: '%{y} mm<extra>' + s.name + '</extra>',
+      x: d.map(r => state.agg === 'h' ? new Date(r.t - 1800e3) : r.t), y: d.map(r => r.v), name: label(s), type: 'bar',
+      marker: s.wu ? {color: surf, line: {color: c, width: 1.5}, pattern: {shape: '/', fgcolor: c, bgcolor: surf, size: 6, solidity: 0.4}} : {color: c},
+      xaxis: 'x', yaxis: s.panel ? 'y3' : 'y2', offsetgroup: s.wu ? 'wu' : 'of',
+      hovertemplate: '%{y} mm<extra>' + label(s) + '</extra>',
     });
-  });
+  }
   const visH = H.filter(r => r.t >= start && r.h != null).map(r => r.h);
   const vmax = visH.length ? Math.max(...visH) : 50, vmin = visH.length ? Math.min(...visH) : 0;
   const showSpa = SPA.filter(s => s.v <= vmax * 1.5); // SPA ukázat, jen když se k nim hladina blíží
   const pad = Math.max(3, (vmax - vmin) * 0.15);
   const hmin = Math.max(0, vmin - pad), hmax = vmax + pad;
-  const ymaxR = Math.max(1, ...STATIONS.flatMap(s => (state.agg === 'd' ? daily(R[s.id]) : R[s.id]).filter(r => r.t >= start).map(r => r.v || 0))) * 1.15;
+  const ymaxR = Math.max(1, ...st.flatMap(s => series[s.id].filter(r => r.t >= start).map(r => r.v || 0))) * 1.15;
   const ax = {gridcolor: grid, zerolinecolor: grid, color: text2, tickfont: {size: 12}, title: {font: {size: 12, color: text2}}};
+  const p0 = st.filter(s => s.panel === 0).map(s => s.name).join(' + ') || 'Hvozdec';
+  const p1 = st.filter(s => s.panel === 1).map(s => s.name).join(' + ') || 'Strašice';
   const layout = {
     paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: text, family: 'system-ui, sans-serif'},
-    margin: {l: 56, r: 16, t: 24, b: 40}, hovermode: 'x unified', bargap: 0.15, showlegend: true,
-    legend: {orientation: 'h', y: 1.06, x: 0},
+    margin: {l: 56, r: 16, t: 40, b: 40}, hovermode: 'x unified', hoverlabel: hoverlabel(), barmode: 'group', bargap: 0.15, showlegend: true,
+    legend: {orientation: 'h', y: 1.08, x: 0, font: {size: 12}},
     xaxis: {...ax, type: 'date', tickformat: '%-d.%-m.', hoverformat: '%-d.%-m. %H:%M', range: [new Date(start), new Date(end)], anchor: 'y3', showspikes: true, spikemode: 'across', spikecolor: text2, spikethickness: 1},
-    yaxis: {...ax, domain: [0.46, 1], title: {...ax.title, text: 'hladina [cm]'}, range: [hmin, Math.max(hmax, ...showSpa.map(s => s.v + 8))]},
-    yaxis2: {...ax, domain: [0.23, 0.42], title: {...ax.title, text: 'Hvozdec [mm]'}, range: [0, ymaxR]},
-    yaxis3: {...ax, domain: [0, 0.19], title: {...ax.title, text: 'Strašice [mm]'}, range: [0, ymaxR]},
+    yaxis: {...ax, domain: [0.48, 1], title: {...ax.title, text: 'hladina [cm]'}, range: [hmin, Math.max(hmax, ...showSpa.map(s => s.v + 8))]},
+    yaxis2: {...ax, domain: [0.245, 0.43], title: {...ax.title, text: 'mm'}, range: [0, ymaxR]},
+    yaxis3: {...ax, domain: [0, 0.185], title: {...ax.title, text: 'mm'}, range: [0, ymaxR]},
     shapes: showSpa.map(s => ({type: 'line', xref: 'paper', x0: 0, x1: 1, yref: 'y', y0: s.v, y1: s.v, line: {color: css('--thr'), width: 1, dash: 'dash'}})),
-    annotations: showSpa.map(s => ({xref: 'paper', x: 1, xanchor: 'right', yref: 'y', y: s.v, yanchor: 'bottom', text: `${s.t} (${s.v} cm)`, showarrow: false, font: {size: 11, color: text2}})),
+    annotations: [
+      ...showSpa.map(s => ({xref: 'paper', x: 1, xanchor: 'right', yref: 'y', y: s.v, yanchor: 'bottom', text: `${s.t} (${s.v} cm)`, showarrow: false, font: {size: 11, color: text2}})),
+      {xref: 'paper', x: 0, xanchor: 'left', yref: 'paper', y: 0.435, yanchor: 'bottom', text: 'Srážky: ' + p0, showarrow: false, font: {size: 12, color: text2}},
+      {xref: 'paper', x: 0, xanchor: 'left', yref: 'paper', y: 0.19, yanchor: 'bottom', text: 'Srážky: ' + p1, showarrow: false, font: {size: 12, color: text2}},
+    ],
   };
-  Plotly.react('chart', traces, layout, {responsive: true, displaylogo: false, locale: 'cs'});
+  Plotly.react('chart', traces, layout, {responsive: true, displaylogo: false});
+}
+
+function analysis() {
+  if (!AN || !AN.stanice?.length) { document.getElementById('an-lead').textContent = 'Analýza zatím není k dispozici.'; return; }
+  const pick = s => s.spolecne_obdobi || s.cele_obdobi;
+  const best = AN.stanice[0], bv = pick(best), bs = SNAME[best.id] || {name: best.nazev};
+  document.getElementById('an-lead').innerHTML =
+    `Hladině nejlépe odpovídají srážky ze stanice <b>${bs.name}</b>${best.oficialni ? '' : ' <span class="badge">neoficiální</span>'}: ` +
+    `korelace ${fmt(bv.korelace_max, 2)}, potok reaguje zhruba ${bv.zpozdeni_h} h po konci srážek a na 1 mm stoupne v průměru o ${fmt(bv.cm_na_mm, 2)} cm.`;
+  const rows = AN.stanice.map((s, i) => {
+    const v = pick(s), m = SNAME[s.id] || {name: s.nazev, color: '--text-2'};
+    return `<tr><td class="num">${i + 1}.</td><td>${m.color ? dotHtml(m) : ''} ${m.name} ${s.oficialni ? '' : '<span class="badge">neoficiální</span>'}</td>
+      <td class="num">${fmt(v.korelace_max, 2)}</td><td class="num">${v.zpozdeni_h} h</td><td class="num">${fmt(v.cm_na_mm, 2)}</td>
+      <td class="num">${fmt(v.n_hodin)}</td><td>od ${new Date(s.od).toLocaleDateString('cs-CZ')}</td></tr>`;
+  });
+  document.getElementById('an-table').innerHTML =
+    `<thead><tr><th class="num">#</th><th>Stanice</th><th class="num">Korelace</th><th class="num">Zpoždění</th><th class="num">cm na 1 mm</th><th class="num">Hodin dat</th><th>Data</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+  document.getElementById('an-method').textContent = AN.metoda +
+    ' Korelace 1 znamená dokonalou shodu. Když mají stanice různě dlouhou historii, porovnávají se na společném období. Blízké stanice jsou si podobné, takže malé rozdíly v pořadí nejsou spolehlivé.' +
+    ' Aktualizováno ' + new Date(AN.vygenerovano).toLocaleString('cs-CZ') + '.';
+  const text2 = css('--text-2'), grid = css('--grid');
+  const traces = AN.stanice.map(s => {
+    const m = SNAME[s.id] || {name: s.nazev, color: '--text-2'};
+    const c = pick(s).korelace_dle_zpozdeni;
+    return {x: c.map((_, i) => i), y: c, name: label(m), type: 'scatter', mode: 'lines',
+      line: {color: css(m.color), width: 2, dash: m.wu ? 'dot' : 'solid'}, hovertemplate: 'zpoždění %{x} h: %{y:.2f}<extra>' + m.name + '</extra>'};
+  });
+  const ax = {gridcolor: grid, zerolinecolor: grid, color: text2, tickfont: {size: 12}};
+  Plotly.react('lagchart', traces, {
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--text'), family: 'system-ui, sans-serif'},
+    margin: {l: 56, r: 16, t: 30, b: 44}, hovermode: 'x unified', hoverlabel: hoverlabel(),
+    legend: {orientation: 'h', y: 1.15, x: 0},
+    xaxis: {...ax, title: {text: 'zpoždění po konci srážek [h]', font: {size: 12, color: text2}}},
+    yaxis: {...ax, title: {text: 'korelace', font: {size: 12, color: text2}}, rangemode: 'tozero'},
+  }, {responsive: true, displaylogo: false});
+
+  const ids = AN.epizody.length ? Object.keys(AN.epizody[0].srazky_24h_mm) : [];
+  const ep = [...AN.epizody].reverse().slice(0, 12).map(e => `<tr><td>${new Date(e.konec_srazek).toLocaleString('cs-CZ', {day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'})}</td>` +
+    ids.map(i => `<td class="num">${fmt(e.srazky_24h_mm[i], 1)}</td>`).join('') +
+    `<td class="num">${fmt(e.hladina_pred_cm)} → ${fmt(e.hladina_max_cm)}</td><td class="num"><b>+${fmt(e.vzestup_cm)}</b></td><td class="num">${e.doba_do_vrcholu_h} h</td></tr>`);
+  document.getElementById('ep-table').innerHTML =
+    `<thead><tr><th>Konec srážek</th>${ids.map(i => `<th class="num">${(SNAME[i] || {name: i}).name} [mm]</th>`).join('')}<th class="num">Hladina [cm]</th><th class="num">Vzestup</th><th class="num">Do vrcholu</th></tr></thead><tbody>${ep.join('')}</tbody>`;
 }
 
 function bind(id, key, attr) {
@@ -182,8 +290,8 @@ function bind(id, key, attr) {
   });
 }
 bind('range', 'days', 'd'); bind('agg', 'agg', 'a');
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
-load().then(() => { tiles(); draw(); }).catch(e => { document.getElementById('err').textContent = 'Nepodařilo se načíst data: ' + e; });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); analysis(); });
+load().then(() => { tiles(); draw(); analysis(); }).catch(e => { document.getElementById('err').textContent = 'Nepodařilo se načíst data: ' + e; });
 </script>
 </body>
 </html>
