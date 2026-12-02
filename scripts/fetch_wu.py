@@ -32,7 +32,7 @@ OUT = ROOT / "docs" / "data" / "srazky_wu.csv"
 FIELDS = ["cas_utc", "stanice", "srazka_mm", "surova_mm", "kontrola"]
 OFFICIAL = ROOT / "docs" / "data" / "srazky.csv"
 MAX_MM_H = 30.0       # víc za hodinu je u nás téměř vyloučené → chyba čidla
-SUSPECT_MM_H = 3.0    # tolik a víc, zatímco ČHMÚ v okolí ±3 h nenaměřil nic → chyba
+SUSPECT_MM_H = 2.0    # tolik a víc, zatímco ČHMÚ v okolí ±3 h naměřil < 0,5 mm/h → chyba
 STATIONS = ["IZAJEO6", "ISTRAI39"]
 TZ = ZoneInfo("Europe/Prague")
 API = "https://api.weather.com/v2/pws"
@@ -128,8 +128,8 @@ def quality(rows: dict[tuple[str, str], dict]) -> int:
         known = [x for x in near if x is not None]
         if v > MAX_MM_H:
             r["srazka_mm"], r["kontrola"] = "", f"vyřazeno: více než {MAX_MM_H:g} mm/h"
-        elif v >= SUSPECT_MM_H and known and max(known) == 0:
-            r["srazka_mm"], r["kontrola"] = "", "vyřazeno: ČHMÚ v okolí ±3 h bez srážek"
+        elif v >= SUSPECT_MM_H and known and max(known) < 0.5:
+            r["srazka_mm"], r["kontrola"] = "", "vyřazeno: ČHMÚ v okolí ±3 h téměř bez srážek"
         else:
             r["srazka_mm"], r["kontrola"] = raw, "ok"
         bad += r["kontrola"] != "ok"

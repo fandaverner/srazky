@@ -28,6 +28,7 @@ PANELS = [
     [("L2STRA01", "Strašice", "#00b894", True), ("ISTRAI39", "Strašice (WU, neoficiální)", "#ee7fac", False)],
 ]
 STATIONS = [s for p in PANELS for s in p]
+PANELS = [[s] for s in STATIONS]  # každá stanice ve vlastním grafu
 TEXT, TEXT2, GRID, LEVEL = "#191919", "#666666", "#ececea", "#257de0"
 
 
@@ -57,8 +58,9 @@ def main() -> None:
 
     plt.rcParams.update({"font.size": 10, "text.color": TEXT, "axes.labelcolor": TEXT2,
                          "xtick.color": TEXT2, "ytick.color": TEXT2, "axes.edgecolor": GRID})
-    fig, axes = plt.subplots(3, 1, figsize=(11, 7.5), sharex=True,
-                             gridspec_kw={"height_ratios": [2.4, 1, 1], "hspace": 0.35})
+    panels = [p for p in PANELS if rain[p[0][0]]]
+    fig, axes = plt.subplots(1 + len(panels), 1, figsize=(11, 4 + 1.9 * len(panels)), sharex=True,
+                             gridspec_kw={"height_ratios": [2.4] + [1] * len(panels), "hspace": 0.45})
     ax = axes[0]
     if level:
         x, y = zip(*level)
@@ -75,7 +77,7 @@ def main() -> None:
     ax.set_ylabel("hladina [cm]")
 
     ymax = max([1.0] + [v for s in rain.values() for v in s.values()]) * 1.15
-    for ax, panel in zip(axes[1:], PANELS):
+    for ax, panel in zip(axes[1:], panels):
         present = [st for st in panel if rain[st[0]]]
         w = 0.8 / max(1, len(present))
         parts = []
@@ -88,7 +90,7 @@ def main() -> None:
             parts.append(f"{name} {sum(vals):.1f} mm")
         ax.set_ylim(0, ymax)
         ax.set_ylabel("mm/den")
-        ax.set_title("Srážky – denní úhrn: " + ", ".join(parts), loc="left", fontsize=11)
+        ax.set_title("Srážky " + ", ".join(parts) + " (denní úhrn)", loc="left", fontsize=11)
         if len(present) > 1:
             ax.legend(loc="upper left", fontsize=8, frameon=False)
 

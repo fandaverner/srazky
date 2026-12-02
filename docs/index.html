@@ -52,7 +52,7 @@ h2 { font-size: 18px; margin: 36px 0 6px; }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
 .label { color: var(--text-2); font-size: 13px; margin-right: 2px; }
-#chart { width: 100%; height: 760px; }
+#chart { width: 100%; height: 980px; }
 #lagchart { width: 100%; height: 320px; }
 .tbl { width: 100%; overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -209,7 +209,7 @@ function draw() {
     traces.push({
       x: d.map(r => state.agg === 'h' ? new Date(r.t - 1800e3) : r.t), y: d.map(r => r.v), name: label(s), type: 'bar',
       marker: s.wu ? {color: surf, line: {color: c, width: 1.5}, pattern: {shape: '/', fgcolor: c, bgcolor: surf, size: 6, solidity: 0.4}} : {color: c},
-      xaxis: 'x', yaxis: s.panel ? 'y3' : 'y2', offsetgroup: s.wu ? 'wu' : 'of',
+      xaxis: 'x', yaxis: 'y' + (2 + st.indexOf(s)),
       hovertemplate: '%{y} mm<extra>' + label(s) + '</extra>',
     });
   }
@@ -220,21 +220,21 @@ function draw() {
   const hmin = Math.max(0, vmin - pad), hmax = vmax + pad;
   const ymaxR = Math.max(1, ...st.flatMap(s => series[s.id].filter(r => r.t >= start).map(r => r.v || 0))) * 1.15;
   const ax = {gridcolor: grid, zerolinecolor: grid, color: text2, tickfont: {size: 12}, title: {font: {size: 12, color: text2}}};
-  const p0 = st.filter(s => s.panel === 0).map(s => s.name).join(' + ') || 'Hvozdec';
-  const p1 = st.filter(s => s.panel === 1).map(s => s.name).join(' + ') || 'Strašice';
+  // hladina nahoře, pod ní samostatný panel srážek pro každou stanici
+  const n = Math.max(1, st.length), top = 0.5, gap = 0.035, ph = (top - 0.02 - gap * (n - 1)) / n;
+  const panels = st.map((s, i) => { const y1 = top - 0.03 - i * (ph + gap); return [Math.max(0, y1 - ph), y1]; });
   const layout = {
     paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: text, family: 'system-ui, sans-serif'},
-    margin: {l: 56, r: 16, t: 40, b: 40}, hovermode: 'x unified', hoverlabel: hoverlabel(), barmode: 'group', bargap: 0.15, showlegend: true,
-    legend: {orientation: 'h', y: 1.08, x: 0, font: {size: 12}},
-    xaxis: {...ax, type: 'date', tickformat: '%-d.%-m.', hoverformat: '%-d.%-m. %H:%M', range: [new Date(start), new Date(end)], anchor: 'y3', showspikes: true, spikemode: 'across', spikecolor: text2, spikethickness: 1},
-    yaxis: {...ax, domain: [0.48, 1], title: {...ax.title, text: 'hladina [cm]'}, range: [hmin, Math.max(hmax, ...showSpa.map(s => s.v + 8))]},
-    yaxis2: {...ax, domain: [0.245, 0.43], title: {...ax.title, text: 'mm'}, range: [0, ymaxR]},
-    yaxis3: {...ax, domain: [0, 0.185], title: {...ax.title, text: 'mm'}, range: [0, ymaxR]},
+    margin: {l: 56, r: 16, t: 40, b: 40}, hovermode: 'x unified', hoverlabel: hoverlabel(), bargap: 0.15, showlegend: false,
+    xaxis: {...ax, type: 'date', tickformat: '%-d.%-m.', hoverformat: '%-d.%-m. %H:%M', range: [new Date(start), new Date(end)], anchor: 'y' + (1 + n), showspikes: true, spikemode: 'across', spikecolor: text2, spikethickness: 1},
+    yaxis: {...ax, domain: [top + 0.02, 1], title: {...ax.title, text: 'hladina [cm]'}, range: [hmin, Math.max(hmax, ...showSpa.map(s => s.v + 8))]},
+    ...Object.fromEntries(st.map((s, i) => ['yaxis' + (2 + i), {...ax, domain: panels[i], title: {...ax.title, text: 'mm'}, range: [0, ymaxR], nticks: 3}])),
     shapes: showSpa.map(s => ({type: 'line', xref: 'paper', x0: 0, x1: 1, yref: 'y', y0: s.v, y1: s.v, line: {color: css('--thr'), width: 1, dash: 'dash'}})),
     annotations: [
       ...showSpa.map(s => ({xref: 'paper', x: 1, xanchor: 'right', yref: 'y', y: s.v, yanchor: 'bottom', text: `${s.t} (${s.v} cm)`, showarrow: false, font: {size: 11, color: text2}})),
-      {xref: 'paper', x: 0, xanchor: 'left', yref: 'paper', y: 0.435, yanchor: 'bottom', text: 'Srážky: ' + p0, showarrow: false, font: {size: 12, color: text2}},
-      {xref: 'paper', x: 0, xanchor: 'left', yref: 'paper', y: 0.19, yanchor: 'bottom', text: 'Srážky: ' + p1, showarrow: false, font: {size: 12, color: text2}},
+      {xref: 'paper', x: 0, xanchor: 'left', yref: 'paper', y: 1, yanchor: 'bottom', text: 'Hladina Hořovice [cm]', showarrow: false, font: {size: 13, color: text}},
+      ...st.map((s, i) => ({xref: 'paper', x: 0, xanchor: 'left', yref: 'paper', y: panels[i][1], yanchor: 'bottom',
+        text: `<span style="color:${css(s.color)}">■</span> Srážky ${s.name}${s.wu ? ' – neoficiální' : ''}`, showarrow: false, font: {size: 12, color: text2}})),
     ],
   };
   Plotly.react('chart', traces, layout, {responsive: true, displaylogo: false});
