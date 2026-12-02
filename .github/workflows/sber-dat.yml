@@ -1,0 +1,58 @@
+name: Sběr dat ČHMÚ
+
+on:
+  schedule:
+    # 2× denně (UTC): 05:17 a 17:17 = 6:17 a 18:17 SEČ (7:17 a 19:17 SELČ)
+    - cron: "17 5,17 * * *"
+  workflow_dispatch:
+    inputs:
+      backfill:
+        description: "Doplnit historii za N dní zpět (0 = běžný běh)"
+        required: false
+        default: "0"
+  push:
+    paths:
+      - "scripts/**"
+      - ".github/workflows/sber-dat.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sber-dat
+  cancel-in-progress: false
+
+jobs:
+  sber:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalace matplotlib
+        run: pip install matplotlib==3.9.2
+
+      - name: Stažení dat
+        run: python scripts/fetch.py --backfill "${{ github.event.inputs.backfill || '0' }}"
+
+      - name: Graf PNG
+        run: python scripts/plot.py 30
+
+      - name: Commit dat
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add docs/data docs/graf.png
+          if git diff --cached --quiet; then
+            echo "Žádná nová data."
+            exit 0
+          fi
+          git commit -m "Data ČHMÚ $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          exit 1

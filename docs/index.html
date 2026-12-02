@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hladina Hořovice a srážky</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --surface: #ffffff; --surface-2: #f5f5f4; --border: #e2e2e0;
+  --text: #191919; --text-2: #666666; --grid: #ececea;
+  --s-level: #257de0; --s-hvoz: #f47230; --s-stra: #00b894; --thr: #8a8a8a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface: #191919; --surface-2: #232322; --border: #333331;
+    --text: #efefef; --text-2: #9c9c9c; --grid: #2b2b2a;
+    --s-level: #338ced; --s-hvoz: #e76624; --s-stra: #00a888; --thr: #7a7a7a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #191919; --surface-2: #232322; --border: #333331;
+  --text: #efefef; --text-2: #9c9c9c; --grid: #2b2b2a;
+  --s-level: #338ced; --s-hvoz: #e76624; --s-stra: #00a888; --thr: #7a7a7a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+.sub { color: var(--text-2); margin: 0 0 20px; font-size: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { color: var(--text-2); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .n { color: var(--text-2); font-size: 12px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { background: transparent; color: var(--text); border: 0; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
+.label { color: var(--text-2); font-size: 13px; margin-right: 2px; }
+#chart { width: 100%; height: 720px; }
+footer { color: var(--text-2); font-size: 13px; margin-top: 16px; }
+footer a { color: inherit; }
+#err { color: #c0392b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hladina Červeného potoka v Hořovicích a srážky</h1>
+  <p class="sub">Vodní stav stanice Hořovice (10min) a hodinové srážky ze stanic Hvozdec-Mrtník a Strašice. Časy v místním čase.</p>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="controls">
+    <span class="label">Období</span>
+    <div class="seg" id="range">
+      <button data-d="2">2 dny</button><button data-d="7" aria-pressed="true">7 dní</button><button data-d="30">30 dní</button><button data-d="0">Vše</button>
+    </div>
+    <span class="label" style="margin-left:12px">Srážky</span>
+    <div class="seg" id="agg">
+      <button data-a="h" aria-pressed="true">po hodinách</button><button data-a="d">po dnech</button>
+    </div>
+  </div>
+  <div id="chart"></div>
+  <p id="err"></p>
+  <footer>
+    Zdroj: <a href="https://opendata.chmi.cz/">ČHMÚ open data</a> (provozní, neověřená data).
+    Data: <a href="data/horovice.csv">horovice.csv</a>, <a href="data/srazky.csv">srazky.csv</a>.
+    Čárkované čáry = stupně povodňové aktivity (SPA) pro Hořovice.
+  </footer>
+</main>
+<script>
+const SPA = [{v: 90, t: '1. SPA'}, {v: 110, t: '2. SPA'}, {v: 140, t: '3. SPA'}];
+const STATIONS = [
+  {id: 'P1HVOZ01', name: 'Hvozdec-Mrtník', color: '--s-hvoz'},
+  {id: 'L2STRA01', name: 'Strašice', color: '--s-stra'},
+];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const state = {days: 7, agg: 'h'};
+let H = [], R = {};
+
+function parseCSV(t) {
+  const [head, ...lines] = t.trim().split('\n');
+  const k = head.split(',');
+  return lines.filter(Boolean).map(l => { const v = l.split(','); return Object.fromEntries(k.map((x, i) => [x, v[i]])); });
+}
+const num = s => (s === '' || s == null) ? null : +s;
+const fmt = (v, d = 0) => v == null ? '–' : v.toLocaleString('cs-CZ', {minimumFractionDigits: d, maximumFractionDigits: d});
+
+async function load() {
+  const bust = '?t=' + Date.now();
+  const [hTxt, rTxt] = await Promise.all([
+    fetch('data/horovice.csv' + bust).then(x => x.text()),
+    fetch('data/srazky.csv' + bust).then(x => x.text()),
+  ]);
+  H = parseCSV(hTxt).map(r => ({t: new Date(r.cas_utc), h: num(r.hladina_cm), q: num(r.prutok_m3s), w: num(r.teplota_c)}));
+  for (const s of STATIONS) R[s.id] = [];
+  // hodinová srážka SRA1H je úhrn za hodinu končící časem záznamu
+  for (const r of parseCSV(rTxt)) if (R[r.stanice]) R[r.stanice].push({t: new Date(r.cas_utc), v: num(r.srazka_mm)});
+}
+
+function tiles() {
+  const last = [...H].reverse().find(r => r.h != null);
+  const since = Date.now() - 24 * 3600e3;
+  const out = [];
+  if (last) {
+    const prev = H.filter(r => r.h != null && r.t <= new Date(last.t - 24 * 3600e3)).at(-1);
+    const d = prev ? last.h - prev.h : null;
+    out.push(`<div class="tile"><div class="k"><span class="dot" style="background:var(--s-level)"></span>Hladina</div>
+      <div class="v">${fmt(last.h)} cm</div><div class="n">${d == null ? '' : (d > 0 ? '+' : '') + fmt(d) + ' cm za 24 h · '}${last.t.toLocaleString('cs-CZ')}</div></div>`);
+    out.push(`<div class="tile"><div class="k">Průtok</div><div class="v">${fmt(last.q, 3)} m³/s</div><div class="n">teplota vody ${fmt(last.w, 1)} °C</div></div>`);
+  }
+  for (const s of STATIONS) {
+    const sum = R[s.id].filter(r => r.t > since && r.v != null).reduce((a, r) => a + r.v, 0);
+    out.push(`<div class="tile"><div class="k"><span class="dot" style="background:var(${s.color})"></span>${s.name}</div>
+      <div class="v">${fmt(sum, 1)} mm</div><div class="n">srážky za posledních 24 h</div></div>`);
+  }
+  document.getElementById('tiles').innerHTML = out.join('');
+}
+
+function daily(arr) {
+  const m = new Map();
+  for (const r of arr) {
+    if (r.v == null) continue;
+    const e = new Date(r.t - 1); // hodina končící o půlnoci patří předchozímu dni
+    const k = new Date(e.getFullYear(), e.getMonth(), e.getDate(), 12).getTime();
+    m.set(k, (m.get(k) || 0) + r.v);
+  }
+  return [...m].sort((a, b) => a[0] - b[0]).map(([k, v]) => ({t: new Date(k), v: Math.round(v * 10) / 10}));
+}
+
+function draw() {
+  const end = H.length ? Math.max(H.at(-1).t, ...STATIONS.map(s => R[s.id].at(-1)?.t || 0)) : Date.now();
+  const all = [H[0]?.t, ...STATIONS.map(s => R[s.id][0]?.t)].filter(Boolean);
+  const start = state.days ? end - state.days * 86400e3 : Math.min(...all);
+  const text = css('--text'), text2 = css('--text-2'), grid = css('--grid');
+  const traces = [{
+    x: H.map(r => r.t), y: H.map(r => r.h), name: 'Hladina Hořovice', type: 'scatter', mode: 'lines',
+    line: {color: css('--s-level'), width: 2}, xaxis: 'x', yaxis: 'y',
+    hovertemplate: '%{y} cm<extra>Hladina</extra>',
+  }];
+  STATIONS.forEach((s, i) => {
+    const d = state.agg === 'd' ? daily(R[s.id]) : R[s.id];
+    traces.push({
+      x: d.map(r => state.agg === 'h' ? new Date(r.t - 1800e3) : r.t), y: d.map(r => r.v), name: s.name, type: 'bar',
+      marker: {color: css(s.color)}, xaxis: 'x', yaxis: i ? 'y3' : 'y2',
+      hovertemplate: '%{y} mm<extra>' + s.name + '</extra>',
+    });
+  });
+  const visH = H.filter(r => r.t >= start && r.h != null).map(r => r.h);
+  const vmax = visH.length ? Math.max(...visH) : 50, vmin = visH.length ? Math.min(...visH) : 0;
+  const showSpa = SPA.filter(s => s.v <= vmax * 1.5); // SPA ukázat, jen když se k nim hladina blíží
+  const pad = Math.max(3, (vmax - vmin) * 0.15);
+  const hmin = Math.max(0, vmin - pad), hmax = vmax + pad;
+  const ymaxR = Math.max(1, ...STATIONS.flatMap(s => (state.agg === 'd' ? daily(R[s.id]) : R[s.id]).filter(r => r.t >= start).map(r => r.v || 0))) * 1.15;
+  const ax = {gridcolor: grid, zerolinecolor: grid, color: text2, tickfont: {size: 12}, title: {font: {size: 12, color: text2}}};
+  const layout = {
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: text, family: 'system-ui, sans-serif'},
+    margin: {l: 56, r: 16, t: 24, b: 40}, hovermode: 'x unified', bargap: 0.15, showlegend: true,
+    legend: {orientation: 'h', y: 1.06, x: 0},
+    xaxis: {...ax, type: 'date', tickformat: '%-d.%-m.', hoverformat: '%-d.%-m. %H:%M', range: [new Date(start), new Date(end)], anchor: 'y3', showspikes: true, spikemode: 'across', spikecolor: text2, spikethickness: 1},
+    yaxis: {...ax, domain: [0.46, 1], title: {...ax.title, text: 'hladina [cm]'}, range: [hmin, Math.max(hmax, ...showSpa.map(s => s.v + 8))]},
+    yaxis2: {...ax, domain: [0.23, 0.42], title: {...ax.title, text: 'Hvozdec [mm]'}, range: [0, ymaxR]},
+    yaxis3: {...ax, domain: [0, 0.19], title: {...ax.title, text: 'Strašice [mm]'}, range: [0, ymaxR]},
+    shapes: showSpa.map(s => ({type: 'line', xref: 'paper', x0: 0, x1: 1, yref: 'y', y0: s.v, y1: s.v, line: {color: css('--thr'), width: 1, dash: 'dash'}})),
+    annotations: showSpa.map(s => ({xref: 'paper', x: 1, xanchor: 'right', yref: 'y', y: s.v, yanchor: 'bottom', text: `${s.t} (${s.v} cm)`, showarrow: false, font: {size: 11, color: text2}})),
+  };
+  Plotly.react('chart', traces, layout, {responsive: true, displaylogo: false, locale: 'cs'});
+}
+
+function bind(id, key, attr) {
+  document.getElementById(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b);
+    state[key] = attr === 'd' ? +b.dataset.d : b.dataset.a; draw();
+  });
+}
+bind('range', 'days', 'd'); bind('agg', 'agg', 'a');
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+load().then(() => { tiles(); draw(); }).catch(e => { document.getElementById('err').textContent = 'Nepodařilo se načíst data: ' + e; });
+</script>
+</body>
+</html>
