@@ -1,5 +1,5 @@
 {
- "vygenerovano": "2026-12-02T11:31:45Z",
+ "vygenerovano": "2026-12-02T11:32:23Z",
  "metoda": "Korelace úhrnu srážek za 12 h se změnou hladiny od začátku okna do L hodin po jeho konci (L = 0–48 h), hodinová data.",
  "stanice": [
   {
@@ -370,7 +370,7 @@
    "nazev": "Strašice (WU)",
    "oficialni": false,
    "od": "2026-11-02",
-   "uhrn_celkem_mm": 69.4,
+   "uhrn_celkem_mm": 69.3,
    "cele_obdobi": {
     "korelace_max": 0.481,
     "zpozdeni_h": 0,
