@@ -47,6 +47,10 @@ jobs:
       - name: Analýza vlivu stanic
         run: python scripts/analyza.py
 
+      - name: Předpověď srážek a odhad hladiny
+        run: python scripts/predpoved.py
+        continue-on-error: true
+
       - name: Graf PNG
         run: python scripts/plot.py 30
 

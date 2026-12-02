@@ -333,6 +333,24 @@ def write_pptx(level, rain, stations, an, drows):
                         [e["vzestup_cm"], e["hladina_max_cm"]])
         table(s, 0.6, 1.6, 12.1, rows, size=13)
 
+    fcp = DATA / "predpoved.json"
+    if fcp.exists():
+        fc = json.loads(fcp.read_text(encoding="utf-8"))
+        s = title(prs, "Předpověď srážek a odhad hladiny",
+                  f"Ensemble {fc['pocet_clenu']} běhů (ECMWF, ICON, GFS), vytvořeno {local(fc['vygenerovano']):%d.%m.%Y %H:%M}. Hladina je jen odhad modelu.")
+        lab = {"24h": "24 hodin", "48h": "48 hodin", "3d": "3 dny", "7d": "týden"}
+        rows = [["Období", "Srážky – medián [mm]", "Srážky – rozpětí [mm]", "Šance ≥ 5 mm", "Hladina – odhad [cm]", "Hladina – rozpětí [cm]"]]
+        for k, name in lab.items():
+            r, lv = fc["srazky"][k], fc["hladina"][k]
+            rows.append([name, f"{r['median']:.1f}", f"{r['p10']:.1f}–{r['p90']:.1f}", f"{r['pravdepodobnost_nad_5mm'] * 100:.0f} %",
+                         f"{lv['median']:.0f}", f"{lv['p10']:.0f}–{lv['p90']:.0f}"])
+        table(s, 0.6, 1.7, 12.1, rows, size=15)
+        m = fc["model"]
+        text(s, 0.6, 4.2, 12.1, 2.5,
+             f"Výchozí hladina {fc['start']['hladina_cm']:.0f} cm. Model z minulých dat: 1 mm srážek ≈ {m['g_cm_na_mm']} cm vzestupu, "
+             f"poločas opadání {m['polocas_opadani_h']} h. Průměrná chyba na 48 h při dešti {m['chyba_dest_cm']['48h']} cm "
+             f"(odhad „beze změny“ {m['chyba_beze_zmeny_cm']['48h']} cm). Nepočítá s táním sněhu ani zamrzáním.", 14, color=INK2)
+
     s = title(prs, "Data a metodika")
     text(s, 0.6, 1.4, 12.1, 5.5,
          "• Hladina, průtok a teplota vody: ČHMÚ, stanice Hořovice – Červený potok (10min data).\n"
