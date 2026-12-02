@@ -52,6 +52,7 @@ h2 { font-size: 18px; margin: 36px 0 6px; }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
 .label { color: var(--text-2); font-size: 13px; margin-right: 2px; }
+input[type=date] { font: inherit; font-size: 14px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; }
 #chart { width: 100%; height: 980px; }
 #lagchart { width: 100%; height: 320px; }
 .tbl { width: 100%; overflow-x: auto; }
@@ -96,6 +97,18 @@ footer a { color: inherit; }
   <div class="tbl"><table id="an-table"></table></div>
   <div id="lagchart"></div>
   <p class="sub" id="an-method"></p>
+
+  <h3 style="font-size:16px;margin:24px 0 6px">Vliv stanic ve vybraném období</h3>
+  <div class="controls">
+    <div class="seg" id="pq">
+      <button data-q="30" aria-pressed="true">30 dní</button><button data-q="90">90 dní</button><button data-q="y">Letos</button><button data-q="all">Vše</button>
+    </div>
+    <label class="label" style="margin-left:8px">od <input type="date" id="p-od"></label>
+    <label class="label">do <input type="date" id="p-do"></label>
+  </div>
+  <p class="lead" id="pa-lead"></p>
+  <div class="tbl"><table id="pa-table"></table></div>
+  <div id="palagchart" style="width:100%;height:300px"></div>
 
   <h3 style="font-size:16px;margin:20px 0 6px">Poslední srážkové epizody</h3>
   <p class="sub" style="margin-bottom:8px">Úhrn za 24 h (≥ 5 mm na některé stanici) a nejvyšší vzestup hladiny do 48 h.</p>
@@ -282,6 +295,108 @@ function analysis() {
     `<thead><tr><th>Konec srážek</th>${ids.map(i => `<th class="num">${(SNAME[i] || {name: i}).name} [mm]</th>`).join('')}<th class="num">Hladina [cm]</th><th class="num">Vzestup</th><th class="num">Do vrcholu</th></tr></thead><tbody>${ep.join('')}</tbody>`;
 }
 
+// ---------- analýza pro vybrané období (stejná metoda jako scripts/analyza.py, počítá se v prohlížeči) ----------
+const WINDOW = 12, MAX_LAG = 48;
+let SER = null;
+function buildSeries() {
+  const hr = t => Math.floor(t.getTime() / 3600e3);
+  const lv = new Map();
+  for (const r of H) if (r.h != null) { const h = hr(r.t) + 1; const a = lv.get(h) || [0, 0]; a[0] += r.h; a[1]++; lv.set(h, a); }
+  const hs = [...lv.keys()];
+  for (const s of active()) for (const r of R[s.id]) hs.push(hr(r.t));
+  let h0 = Infinity, h1 = -Infinity; for (const h of hs) { if (h < h0) h0 = h; if (h > h1) h1 = h; }
+  const n = h1 - h0 + 1, Hh = new Float64Array(n).fill(NaN);
+  for (const [h, [sum, c]] of lv) Hh[h - h0] = sum / c;
+  const X = {};
+  for (const s of active()) {
+    const a = new Float64Array(n).fill(NaN);
+    for (const r of R[s.id]) if (r.v != null) a[hr(r.t) - h0] = r.v;
+    const x = new Float64Array(n).fill(NaN);
+    let sum = 0, nan = 0;
+    for (let i = 0; i < n; i++) {
+      if (isNaN(a[i])) nan++; else sum += a[i];
+      if (i >= WINDOW) { if (isNaN(a[i - WINDOW])) nan--; else sum -= a[i - WINDOW]; }
+      if (i >= WINDOW - 1 && nan === 0) x[i] = sum;
+    }
+    X[s.id] = x;
+  }
+  SER = {h0, n, H: Hh, X};
+}
+function lagStats(x, Hh, i0, i1, mask) {
+  const corrs = [], slopes = [], ns = [];
+  for (let L = 0; L <= MAX_LAG; L++) {
+    let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+    for (let i = Math.max(i0, WINDOW); i <= i1 && i + L < Hh.length; i++) {
+      if (!mask[i]) continue;
+      const y = Hh[i + L] - Hh[i - WINDOW], v = x[i];
+      if (isNaN(y) || isNaN(v)) continue;
+      n++; sx += v; sy += y; sxx += v * v; syy += y * y; sxy += v * y;
+    }
+    const vx = sxx - sx * sx / n, vy = syy - sy * sy / n, cxy = sxy - sx * sy / n;
+    if (n < 72 || vx <= 0 || vy <= 0) { corrs.push(null); slopes.push(null); ns.push(n); continue; }
+    corrs.push(cxy / Math.sqrt(vx * vy)); slopes.push(cxy / vx); ns.push(n);
+  }
+  let best = null;
+  corrs.forEach((c, L) => { if (c != null && (!best || c > best.c)) best = {c, L}; });
+  return best && {korelace_max: best.c, zpozdeni_h: best.L, cm_na_mm: slopes[best.L], n_hodin: ns[best.L], korelace_dle_zpozdeni: corrs};
+}
+const dayStr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function setPeriod(q) {
+  const end = H.at(-1)?.t || new Date();
+  let from;
+  if (q === 'all') from = new Date(Math.min(H[0]?.t || end, ...active().map(s => R[s.id][0]?.t || end)));
+  else if (q === 'y') from = new Date(end.getFullYear(), 0, 1);
+  else from = new Date(end - (+q) * 86400e3);
+  document.getElementById('p-od').value = dayStr(from);
+  document.getElementById('p-do').value = dayStr(end);
+  periodAnalysis();
+}
+function periodAnalysis() {
+  if (!SER) buildSeries();
+  const od = document.getElementById('p-od').value, d0 = document.getElementById('p-do').value;
+  if (!od || !d0) return;
+  const t0 = new Date(od + 'T00:00:00').getTime() / 3600e3, t1 = new Date(d0 + 'T23:59:59').getTime() / 3600e3;
+  const i0 = Math.max(0, Math.floor(t0) - SER.h0), i1 = Math.min(SER.n - 1, Math.floor(t1) - SER.h0);
+  const st = active().filter(s => { let k = 0; for (let i = i0; i <= i1; i++) if (!isNaN(SER.X[s.id][i])) k++; return k > 72; });
+  const mask = new Uint8Array(SER.n);
+  for (let i = i0; i <= i1; i++) mask[i] = st.every(s => !isNaN(SER.X[s.id][i])) ? 1 : 0;
+  const res = st.map(s => ({s, v: lagStats(SER.X[s.id], SER.H, i0, i1, st.length > 1 ? mask : mask.fill(1, i0, i1 + 1))})).filter(r => r.v);
+  res.sort((a, b) => b.v.korelace_max - a.v.korelace_max);
+  const lead = document.getElementById('pa-lead'), tbl = document.getElementById('pa-table');
+  if (!res.length) {
+    lead.textContent = 'Ve vybraném období je málo dat (potřeba aspoň 3 dny se srážkami ze všech stanic).';
+    tbl.innerHTML = ''; Plotly.purge('palagchart'); return;
+  }
+  const b = res[0];
+  const rain = s => { let t = 0; for (const r of R[s.id]) { const h = r.t.getTime() / 3600e3; if (h >= t0 && h <= t1 && r.v != null) t += r.v; } return t; };
+  lead.innerHTML = `Od ${new Date(od).toLocaleDateString('cs-CZ')} do ${new Date(d0).toLocaleDateString('cs-CZ')} hladině nejlépe odpovídá <b>${b.s.name}</b>${b.s.wu ? ' <span class="badge">neoficiální</span>' : ''}: ` +
+    `korelace ${fmt(b.v.korelace_max, 2)}, odezva zhruba ${b.v.zpozdeni_h} h, ${fmt(b.v.cm_na_mm, 2)} cm na 1 mm.` +
+    (res.length > 1 && res[0].v.korelace_max - res[1].v.korelace_max < 0.05 ? ' Rozdíl proti druhé stanici je ale malý.' : '') +
+    (res.length > 1 ? `<br><span class="sub">Stanice se porovnávají jen v hodinách, kdy mají data všechny (${fmt(b.v.n_hodin)} h). Neoficiální stanice mají kratší historii, takže pro delší období se počítá z menší části dat.</span>` : '');
+  tbl.innerHTML = `<thead><tr><th class="num">#</th><th>Stanice</th><th class="num">Korelace</th><th class="num">Zpoždění</th><th class="num">cm na 1 mm</th><th class="num">Srážky v období</th><th class="num">Hodin dat</th></tr></thead><tbody>` +
+    res.map((r, i) => `<tr><td class="num">${i + 1}.</td><td>${dotHtml(r.s)} ${r.s.name} ${r.s.wu ? '<span class="badge">neoficiální</span>' : ''}</td>
+      <td class="num">${fmt(r.v.korelace_max, 2)}</td><td class="num">${r.v.zpozdeni_h} h</td><td class="num">${fmt(r.v.cm_na_mm, 2)}</td>
+      <td class="num">${fmt(rain(r.s), 1)} mm</td><td class="num">${fmt(r.v.n_hodin)}</td></tr>`).join('') + '</tbody>';
+  const text2 = css('--text-2'), grid = css('--grid');
+  const ax = {gridcolor: grid, zerolinecolor: grid, color: text2, tickfont: {size: 12}};
+  Plotly.react('palagchart', res.map(r => ({x: r.v.korelace_dle_zpozdeni.map((_, i) => i), y: r.v.korelace_dle_zpozdeni, name: label(r.s), type: 'scatter', mode: 'lines',
+    line: {color: css(r.s.color), width: 2, dash: r.s.wu ? 'dot' : 'solid'}, hovertemplate: 'zpoždění %{x} h: %{y:.2f}<extra>' + r.s.name + '</extra>'})), {
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: css('--text'), family: 'system-ui, sans-serif'},
+    margin: {l: 56, r: 16, t: 30, b: 44}, hovermode: 'x unified', hoverlabel: hoverlabel(), legend: {orientation: 'h', y: 1.15, x: 0},
+    xaxis: {...ax, title: {text: 'zpoždění po konci srážek [h]', font: {size: 12, color: text2}}},
+    yaxis: {...ax, title: {text: 'korelace', font: {size: 12, color: text2}}},
+  }, {responsive: true, displaylogo: false});
+}
+document.getElementById('pq').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b);
+  setPeriod(b.dataset.q);
+});
+for (const id of ['p-od', 'p-do']) document.getElementById(id).addEventListener('change', () => {
+  for (const x of document.getElementById('pq').children) x.setAttribute('aria-pressed', 'false');
+  periodAnalysis();
+});
+
 function bind(id, key, attr) {
   document.getElementById(id).addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -290,8 +405,8 @@ function bind(id, key, attr) {
   });
 }
 bind('range', 'days', 'd'); bind('agg', 'agg', 'a');
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); analysis(); });
-load().then(() => { tiles(); draw(); analysis(); }).catch(e => { document.getElementById('err').textContent = 'Nepodařilo se načíst data: ' + e; });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); analysis(); periodAnalysis(); });
+load().then(() => { tiles(); draw(); analysis(); setPeriod('30'); }).catch(e => { document.getElementById('err').textContent = 'Nepodařilo se načíst data: ' + e; });
 </script>
 </body>
 </html>
