@@ -1,5 +1,5 @@
 {
- "vygenerovano": "2026-12-02T11:20:08Z",
+ "vygenerovano": "2026-12-02T11:20:42Z",
  "metoda": "Korelace úhrnu srážek za 12 h se změnou hladiny od začátku okna do L hodin po jeho konci (L = 0–48 h), hodinová data.",
  "stanice": [
   {
@@ -12,7 +12,7 @@
     "korelace_max": 0.577,
     "zpozdeni_h": 1,
     "cm_na_mm": 0.534,
-    "n_hodin": 7916,
+    "n_hodin": 7917,
     "korelace_dle_zpozdeni": [
      0.576,
      0.577,
@@ -69,7 +69,7 @@
     "korelace_max": 0.577,
     "zpozdeni_h": 1,
     "cm_na_mm": 0.534,
-    "n_hodin": 7904,
+    "n_hodin": 7905,
     "korelace_dle_zpozdeni": [
      0.577,
      0.577,
@@ -133,7 +133,7 @@
     "korelace_max": 0.494,
     "zpozdeni_h": 0,
     "cm_na_mm": 0.581,
-    "n_hodin": 7906,
+    "n_hodin": 7907,
     "korelace_dle_zpozdeni": [
      0.494,
      0.493,
@@ -190,7 +190,7 @@
     "korelace_max": 0.494,
     "zpozdeni_h": 0,
     "cm_na_mm": 0.581,
-    "n_hodin": 7906,
+    "n_hodin": 7907,
     "korelace_dle_zpozdeni": [
      0.494,
      0.493,
