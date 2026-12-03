@@ -2,8 +2,8 @@ name: Sběr dat ČHMÚ
 
 on:
   schedule:
-    # 2× denně (UTC): 05:17 a 17:17 = 6:17 a 18:17 SEČ (7:17 a 19:17 SELČ)
-    - cron: "17 5,17 * * *"
+    # každých 6 hodin (UTC 0:23, 6:23, 12:23, 18:23 = 1:23, 7:23, 13:23, 19:23 SEČ)
+    - cron: "23 */6 * * *"
   workflow_dispatch:
     inputs:
       backfill:

@@ -11,7 +11,7 @@ Automatický sběr dat z [ČHMÚ open data](https://opendata.chmi.cz/) a grafy:
 - **Analýza** – která stanice nejlépe vysvětluje vzestupy hladiny (`scripts/analyza.py` → `docs/data/analyza.json`).
 - **Export** – Excel s tabulkami a grafy a hotová prezentace v `docs/export/`.
 
-GitHub Actions stahuje data 2× denně (6:17 a 18:17 SEČ), připojuje je do CSV
+GitHub Actions stahuje data každých 6 hodin (1:23, 7:23, 13:23, 19:23 SEČ), připojuje je do CSV
 v `docs/data/` (bez duplicit) a překresluje graf níže. Interaktivní grafy jsou na
 GitHub Pages (`docs/index.html`).
 

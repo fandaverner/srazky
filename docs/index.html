@@ -196,6 +196,8 @@ function tiles() {
     out.push(`<div class="tile${s.wu ? ' wu' : ''}"><div class="k">${dotHtml(s)}${s.name}${s.wu ? '<span class="badge">neoficiální</span>' : ''}</div>
       <div class="v">${fmt(sum, 1)} mm</div><div class="n">srážky za posledních 24 h</div></div>`);
   }
+  const age = last ? (Date.now() - last.t) / 3600e3 : 0;
+  if (age > 12) out.push(`<div class="tile" style="grid-column:1/-1;background:var(--warn-bg);color:var(--warn-text)"><b>Data nejsou aktuální:</b> poslední měření je ${fmt(age)} h staré. Automatické stahování asi neproběhlo.</div>`);
   document.getElementById('tiles').innerHTML = out.join('');
   document.getElementById('wunote').hidden = !active().some(s => s.wu);
 }

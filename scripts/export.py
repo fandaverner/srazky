@@ -357,7 +357,7 @@ def write_pptx(level, rain, stations, an, drows):
          "• Srážky: ČHMÚ Hvozdec-Mrtník (P1HVOZ01) a Strašice (L2STRA01), hodinové úhrny.\n"
          "• Neoficiální stanice Weather Underground (IZAJEO6 Zaječov, ISTRAI39 Strašice) jsou amatérské; "
          "data mohou obsahovat chyby měření.\n"
-         "• Data se stahují automaticky 2× denně, jde o provozní neověřená data.\n"
+         "• Data se stahují automaticky každých 6 hodin, jde o provozní neověřená data.\n"
          "• Stupně povodňové aktivity Hořovice: 1. SPA 90 cm, 2. SPA 110 cm, 3. SPA 140 cm.\n"
          f"• Vygenerováno {now:%d.%m.%Y %H:%M}.", 18)
     prs.save(OUT / "prezentace.pptx")
