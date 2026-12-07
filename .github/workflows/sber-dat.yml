@@ -2,8 +2,9 @@ name: Sběr dat ČHMÚ
 
 on:
   schedule:
-    # každých 6 hodin (UTC 0:23, 6:23, 12:23, 18:23 = 1:23, 7:23, 13:23, 19:23 SEČ)
-    - cron: "23 */6 * * *"
+    # GitHub plánované běhy často vynechává nebo zpožďuje, proto jsou naplánované
+    # každé 3 hodiny – reálně pak data přibývají zhruba každých 6 hodin nebo častěji.
+    - cron: "23 */3 * * *"
   workflow_dispatch:
     inputs:
       backfill:
