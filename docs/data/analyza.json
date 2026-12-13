@@ -1,5 +1,5 @@
 {
- "vygenerovano": "2026-12-13T15:05:58Z",
+ "vygenerovano": "2026-12-13T16:01:42Z",
  "metoda": "Korelace úhrnu srážek za 12 h se změnou hladiny od začátku okna do L hodin po jeho konci (L = 0–48 h), hodinová data.",
  "stanice": [
   {
@@ -133,7 +133,7 @@
     "korelace_max": 0.576,
     "zpozdeni_h": 1,
     "cm_na_mm": 0.534,
-    "n_hodin": 8147,
+    "n_hodin": 8148,
     "korelace_dle_zpozdeni": [
      0.575,
      0.576,
@@ -254,7 +254,7 @@
     "korelace_max": 0.49,
     "zpozdeni_h": 0,
     "cm_na_mm": 0.569,
-    "n_hodin": 8119,
+    "n_hodin": 8120,
     "korelace_dle_zpozdeni": [
      0.49,
      0.489,
@@ -370,22 +370,22 @@
    "nazev": "Strašice (WU)",
    "oficialni": false,
    "od": "2026-11-02",
-   "uhrn_celkem_mm": 60.7,
+   "uhrn_celkem_mm": 64.0,
    "cele_obdobi": {
     "korelace_max": 0.403,
     "zpozdeni_h": 0,
-    "cm_na_mm": 0.359,
-    "n_hodin": 910,
+    "cm_na_mm": 0.358,
+    "n_hodin": 911,
     "korelace_dle_zpozdeni": [
      0.403,
      0.398,
      0.39,
-     0.379,
+     0.378,
      0.369,
      0.361,
      0.354,
      0.346,
-     0.337,
+     0.336,
      0.327,
      0.318,
      0.309,
@@ -397,34 +397,34 @@
      0.254,
      0.244,
      0.235,
-     0.225,
+     0.226,
      0.216,
      0.207,
-     0.198,
+     0.199,
      0.189,
-     0.18,
+     0.181,
      0.172,
-     0.161,
+     0.162,
      0.151,
-     0.139,
+     0.14,
      0.128,
      0.116,
-     0.102,
-     0.088,
+     0.103,
+     0.089,
      0.074,
      0.06,
-     0.046,
-     0.034,
+     0.047,
+     0.035,
      0.024,
      0.017,
-     0.011,
+     0.012,
      0.007,
-     0.003,
-     -0.001,
-     -0.004,
-     -0.006,
+     0.004,
+     -0.0,
+     -0.003,
+     -0.005,
      -0.007,
-     -0.009,
+     -0.008,
      -0.01
     ]
    },
@@ -488,19 +488,6 @@
   }
  ],
  "epizody": [
-  {
-   "konec_srazek": "2026-02-17T03:00:00Z",
-   "srazky_24h_mm": {
-    "P1HVOZ01": 7.2,
-    "L2STRA01": 9.7,
-    "IZAJEO6": null,
-    "ISTRAI39": null
-   },
-   "hladina_pred_cm": 44.0,
-   "hladina_max_cm": 50.0,
-   "vzestup_cm": 6.0,
-   "doba_do_vrcholu_h": 16
-  },
   {
    "konec_srazek": "2026-02-23T08:00:00Z",
    "srazky_24h_mm": {
@@ -1007,6 +994,19 @@
    "hladina_max_cm": 51.0,
    "vzestup_cm": 19.0,
    "doba_do_vrcholu_h": 31
+  },
+  {
+   "konec_srazek": "2026-12-13T16:00:00Z",
+   "srazky_24h_mm": {
+    "P1HVOZ01": null,
+    "L2STRA01": null,
+    "IZAJEO6": null,
+    "ISTRAI39": 6.4
+   },
+   "hladina_pred_cm": 40.2,
+   "hladina_max_cm": 42.0,
+   "vzestup_cm": 1.8,
+   "doba_do_vrcholu_h": 0
   }
  ]
 }
