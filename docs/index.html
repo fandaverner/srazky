@@ -97,7 +97,8 @@ footer a { color: inherit; }
     <div class="seg" id="agg">
       <button data-a="h" aria-pressed="true">po hodinách</button><button data-a="d">po dnech</button>
     </div>
-    <label class="label" style="margin-left:12px;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="past"> minulé odhady hladiny</label>
+    <label class="label" style="margin-left:12px;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="past" checked> zpětný odhad</label>
+    <label class="label" style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="pastall"> všechny minulé křivky</label>
   </div>
   <div id="chart"></div>
   <p class="note" id="wunote" hidden>Šrafované sloupce jsou <b>neoficiální</b> amatérské stanice Weather Underground. Mohou v nich být občas chyby měření.</p>
@@ -160,7 +161,7 @@ const STATIONS = [
 ];
 const SNAME = Object.fromEntries(STATIONS.map(s => [s.id, s]));
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const state = {days: 7, agg: 'h', past: false};
+const state = {days: 7, agg: 'h', past: true, pastAll: false};
 let H = [], R = {}, AN = null, FC = null, OV = null, PAST = [];
 
 function parseCSV(t) {
@@ -303,16 +304,32 @@ function draw() {
     hovertemplate: '%{y} cm<extra>Hladina</extra>',
   }];
   const fcColor = css('--s-level');
-  if (state.past) PAST.filter(p => !FC || +p.t0 !== +new Date(FC.vygenerovano)).forEach((p, i) => traces.push({
+  if (state.past) {
+    // skutečné minulé předpovědi: pro každý bod vzít odhad vytvořený 18–30 h předem (nejbližší 24 h)
+    const pts = [];
+    for (const p of PAST) for (const r of p.pts) { const lead = (r.t - p.t0) / 3600e3; if (lead >= 18 && lead <= 30 && (!FC || r.t <= new Date(FC.start.cas))) pts.push({t: r.t, v: r.v, d: Math.abs(lead - 24), t0: p.t0}); }
+    const byT = new Map();
+    for (const r of pts) { const k = +r.t, o = byT.get(k); if (!o || r.d < o.d) byT.set(k, r); }
+    const ser = [...byT.values()].sort((a, b) => a.t - b.t);
+    if (ser.length) traces.push({x: ser.map(r => r.t), y: ser.map(r => r.v), type: 'scatter', mode: 'lines+markers', yaxis: 'y',
+      name: 'Předpověď ze dne předem', line: {color: css('--s-hvoz'), width: 1.5, dash: 'dot'}, marker: {size: 4},
+      customdata: ser.map(r => r.t0.toLocaleString('cs-CZ', {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'})),
+      hovertemplate: '%{y} cm<extra>předpověď z %{customdata}</extra>'});
+    const z = FC?.zpetny_odhad;
+    if (z?.cas?.length) traces.push({x: z.cas.map(x => new Date(x)), y: z.hladina_24h, type: 'scatter', mode: 'lines', yaxis: 'y',
+      name: 'Zpětný odhad dnešního modelu (24 h předem)', line: {color: css('--s-wu1'), width: 1.5}, opacity: 0.7,
+      hovertemplate: '%{y} cm<extra>zpětný odhad modelu</extra>'});
+  }
+  if (state.pastAll) PAST.filter(p => !FC || +p.t0 !== +new Date(FC.vygenerovano)).forEach((p, i) => traces.push({
     x: p.pts.map(r => r.t), y: p.pts.map(r => r.v), type: 'scatter', mode: 'lines', yaxis: 'y', showlegend: false,
-    line: {color: css('--thr'), width: 1, dash: 'dot'}, opacity: 0.8,
+    line: {color: css('--thr'), width: 1, dash: 'dot'}, opacity: 0.6,
     hovertemplate: '%{y} cm<extra>odhad z ' + p.t0.toLocaleString('cs-CZ', {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'}) + '</extra>'}));
   if (FC) {
     const lvlStart = {t: new Date(FC.start.cas), h: FC.start.hladina_cm};
     const xs = [lvlStart.t, ...FC.t];
     traces.push({x: xs, y: [lvlStart.h, ...FC.hodinove.hladina_p90], type: 'scatter', mode: 'lines', line: {width: 0}, yaxis: 'y', hoverinfo: 'skip', showlegend: false});
     traces.push({x: xs, y: [lvlStart.h, ...FC.hodinove.hladina_p10], type: 'scatter', mode: 'lines', line: {width: 0}, yaxis: 'y', fill: 'tonexty',
-      fillcolor: fcColor + '2e', name: 'Odhad – rozpětí 10–90 %',
+      fillcolor: fcColor + '2e', name: 'Odhad – rozpětí 10–90 %', showlegend: false,
       customdata: FC.hodinove.hladina_p90.map((v, i) => [FC.hodinove.hladina_p10[i], v]),
       hovertemplate: 'rozpětí %{customdata[0]}–%{customdata[1]} cm<extra>Odhad</extra>'});
     traces.push({x: xs, y: [lvlStart.h, ...FC.hodinove.hladina_median], type: 'scatter', mode: 'lines', yaxis: 'y',
@@ -326,7 +343,7 @@ function draw() {
     traces.push({
       x: d.map(r => state.agg === 'h' ? new Date(r.t - 1800e3) : r.t), y: d.map(r => r.v), name: label(s), type: 'bar',
       marker: s.wu ? {color: surf, line: {color: c, width: 1.5}, pattern: {shape: '/', fgcolor: c, bgcolor: surf, size: 6, solidity: 0.4}} : {color: c},
-      xaxis: 'x', yaxis: 'y' + (2 + st.indexOf(s)),
+      xaxis: 'x', yaxis: 'y' + (2 + st.indexOf(s)), showlegend: false,
       hovertemplate: '%{y} mm<extra>' + label(s) + '</extra>',
     });
   }
@@ -343,9 +360,9 @@ function draw() {
   if (FC) {
     const hr = FC.t.map((t, i) => ({t, v: FC.hodinove.srazky_median[i], p: FC.hodinove.srazky_p90[i]}));
     fcR = state.agg === 'd' ? daily(hr).map(d => ({...d, p: daily(hr.map(r => ({t: r.t, v: r.p}))).find(x => +x.t === +d.t)?.v})) : hr;
-    traces.push({x: fcR.map(r => state.agg === 'h' ? new Date(r.t - 1800e3) : r.t), y: fcR.map(r => r.v), type: 'bar', name: 'Předpověď srážek (medián)',
+    traces.push({x: fcR.map(r => state.agg === 'h' ? new Date(r.t - 1800e3) : r.t), y: fcR.map(r => r.v), type: 'bar', name: 'Předpověď srážek (medián)', showlegend: false,
       marker: {color: css('--thr')}, xaxis: 'x', yaxis: 'y' + (2 + st.length), hovertemplate: '%{y} mm<extra>Předpověď – medián</extra>'});
-    traces.push({x: fcR.map(r => state.agg === 'h' ? new Date(r.t - 1800e3) : r.t), y: fcR.map(r => r.p), type: 'scatter', mode: 'lines', name: 'Předpověď srážek (90 %)',
+    traces.push({x: fcR.map(r => state.agg === 'h' ? new Date(r.t - 1800e3) : r.t), y: fcR.map(r => r.p), type: 'scatter', mode: 'lines', name: 'Předpověď srážek (90 %)', showlegend: false,
       line: {color: css('--thr'), width: 1.5, dash: 'dot', shape: 'hvh'}, xaxis: 'x', yaxis: 'y' + (2 + st.length), hovertemplate: '%{y} mm<extra>Předpověď – horní odhad (90 %)</extra>'});
   }
   const ymaxF = fcR ? Math.max(1, ...fcR.filter(r => r.t <= fcEnd).map(r => r.p || 0)) * 1.15 : 1;
@@ -353,7 +370,7 @@ function draw() {
   const panels = [...st, ...(FC ? [null] : [])].map((s, i) => { const y1 = top - 0.03 - i * (ph + gap); return [Math.max(0, y1 - ph), y1]; });
   const layout = {
     paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {color: text, family: 'system-ui, sans-serif'},
-    margin: {l: 56, r: 16, t: 40, b: 40}, hovermode: 'x unified', hoverlabel: hoverlabel(), bargap: 0.15, showlegend: false,
+    margin: {l: 56, r: 16, t: 40, b: 40}, hovermode: 'x unified', hoverlabel: hoverlabel(), bargap: 0.15, showlegend: true, legend: {orientation: 'h', y: 1.06, x: 0, font: {size: 11}},
     xaxis: {...ax, type: 'date', tickformat: '%-d.%-m.', hoverformat: '%-d.%-m. %H:%M', range: [new Date(start), new Date(fcEnd)], anchor: 'y' + (1 + n), showspikes: true, spikemode: 'across', spikecolor: text2, spikethickness: 1},
     yaxis: {...ax, domain: [top + 0.02, 1], title: {...ax.title, text: 'hladina [cm]'}, range: [hmin, Math.max(hmax, ...showSpa.map(s => s.v + 8))]},
     ...Object.fromEntries(st.map((s, i) => ['yaxis' + (2 + i), {...ax, domain: panels[i], title: {...ax.title, text: 'mm'}, range: [0, ymaxR], nticks: 3}])),
@@ -532,6 +549,7 @@ function bind(id, key, attr) {
 bind('range', 'days', 'd'); bind('agg', 'agg', 'a');
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); analysis(); periodAnalysis(); });
 document.getElementById('past').addEventListener('change', e => { state.past = e.target.checked; draw(); });
+document.getElementById('pastall').addEventListener('change', e => { state.pastAll = e.target.checked; draw(); });
 load().then(() => { tiles(); forecast(); verification(); draw(); analysis(); setPeriod('30'); }).catch(e => { document.getElementById('err').textContent = 'Nepodařilo se načíst data: ' + e; });
 </script>
 </body>

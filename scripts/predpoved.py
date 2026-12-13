@@ -213,6 +213,13 @@ def main() -> None:
     T, T_fut = load_temperature(h0, len(H))
     B, a, g, loss, ddf, snow, q10, q90, info = fit(H, P, T, Bs)
     info["naucen_z_dat_do"] = iso(h0 + int(np.where(~np.isnan(H))[0][-1]))
+    # zpětný odhad: co by dnešní model řekl 24 h předem (se skutečně naměřenými srážkami)
+    I_all, _ = snow_inputs(P, T, ddf)
+    last = int(np.where(~np.isnan(H))[0][-1])
+    hs = np.array([i for i in range(max(24 * BASE_DAYS, last - 24 * 120), last - 23)
+                   if not np.isnan(H[i]) and not np.isnan(B[i]) and np.isnan(P[i + 1:i + 25]).sum() <= 2])  # drobné výpadky = 0 mm
+    hind = sim_vec(hs, H, B, I_all, a, g, loss, 24)[:, 23] if len(hs) else np.array([])
+    zpetny = {"cas": [iso(h0 + int(i) + 24) for i in hs], "hladina_24h": [round(float(v), 1) for v in hind]}
 
     s = int(np.where(~np.isnan(H))[0][-1])  # poslední hodina s hladinou
     t_s = h0 + s
@@ -261,6 +268,7 @@ def main() -> None:
         "horizont_do": iso(int(fut[-1])),
         "model": info,
         "snih_zasoba_mm": round(float(snow[s]), 1),
+        "zpetny_odhad": zpetny,
         "start": {"cas": iso(t_s), "hladina_cm": round(float(H[s]), 1), "zakladni_hladina_cm": round(float(B[s]), 1)},
         "srazky": {"24h": sums(24), "48h": sums(48), "3d": sums(72), "7d": sums(168)},
         "hladina": {"24h": at(24), "48h": at(48), "3d": at(72), "7d": at(168)},
