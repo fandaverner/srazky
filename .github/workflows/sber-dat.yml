@@ -48,6 +48,10 @@ jobs:
       - name: Analýza vlivu stanic
         run: python scripts/analyza.py
 
+      - name: Teplota v povodí (pro model sněhu)
+        run: python scripts/fetch_teplota.py
+        continue-on-error: true
+
       - name: Předpověď srážek a odhad hladiny
         run: python scripts/predpoved.py
         continue-on-error: true

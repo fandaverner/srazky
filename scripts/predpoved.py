@@ -8,8 +8,13 @@ Model hladiny (nafitovaný při každém běhu na minulých datech):
 - Q   = „rychlá“ složka nad základem, po dešti exponenciálně opadá (a)
 - P   = hodinový úhrn srážek v povodí (průměr Hvozdec + Strašice)
 - g   = o kolik cm hladina stoupne na 1 mm účinné srážky, ztráta = mm/h, které se vsáknou
-Parametry se hledají mřížkou tak, aby co nejlépe seděly předpovědi na 12/24/48 h
-v minulých deštivých obdobích (se skutečně naměřenými srážkami).
+Parametry se při každém běhu znovu učí z celé naměřené historie (mřížkové hledání,
+aby co nejlépe seděly předpovědi na 12/24/48 h se skutečně naměřenými srážkami);
+posledních 45 dní má trojnásobnou váhu, takže se model průběžně přizpůsobuje.
+
+Sníh: když je k dispozici teplota (scripts/fetch_teplota.py), srážky pod 0,5 °C
+se ukládají jako sníh a při oblevě tají (ddf mm/h na 1 °C). Míru tání se model
+také učí; hodnota 0 znamená, že sníh nepomáhá.
 
 Nejistota = rozptyl předpovědi srážek mezi členy ensemblu + historická chyba modelu.
 
@@ -65,11 +70,54 @@ def ensemble_matrix(doc):
     return np.array(hrs), np.vstack(rows), names
 
 
-def simulate(q0, base, P, a, g, loss):
-    q, out = q0, np.empty(len(P))
+T_SNOW = 0.5   # °C: pod touto teplotou padá sníh (ukládá se, neodtéká)
+RECENT_DAYS = 45  # nedávné situace mají při učení vyšší váhu
+RECENT_W = 3.0
+
+
+def snow_inputs(P, T, ddf):
+    """Účinný přísun vody (déšť + tání) a zásoba sněhu pro celé období.
+    ddf = mm tání za hodinu na 1 °C nad nulou (0 = model bez sněhu)."""
+    n = len(P)
+    inp, S = np.empty(n), np.zeros(n)
+    snow = 0.0
+    for i in range(n):
+        p, t = P[i], T[i]
+        if np.isnan(p):
+            p = 0.0
+        if ddf > 0 and not np.isnan(t):
+            if t <= T_SNOW:
+                snow += p
+                p = 0.0
+            melt = min(snow, ddf * max(0.0, t))
+            snow -= melt
+            p += melt
+        inp[i], S[i] = p, snow
+    return inp, S
+
+
+def simulate(q0, base, P, a, g, loss, T=None, snow0=0.0, ddf=0.0):
+    q, snow, out = q0, snow0, np.empty(len(P))
     for k, p in enumerate(P):
+        if ddf > 0 and T is not None and not np.isnan(T[k]):
+            if T[k] <= T_SNOW:
+                snow += p
+                p = 0.0
+            melt = min(snow, ddf * max(0.0, T[k]))
+            snow -= melt
+            p += melt
         q = a * q + g * max(0.0, p - loss)
         out[k] = base + q
+    return out
+
+
+def sim_vec(S, H, B, I, a, g, loss, L=48):
+    """Vektorová simulace z mnoha startů najednou (I = účinný přísun vody)."""
+    q = H[S] - B[S]
+    out = np.empty((len(S), L))
+    for j in range(L):
+        q = a * q + g * np.maximum(0.0, I[S + 1 + j] - loss)
+        out[:, j] = B[S] + q
     return out
 
 
@@ -83,38 +131,73 @@ def base_series(H, q):
     return out
 
 
-def fit(H, P, Bs):
+def fit(H, P, T, Bs):
     n = len(H)
-    B = Bs[0]
-    starts = [s for s in range(24 * BASE_DAYS, n - 49, 6)
-              if not np.isnan(H[s:s + 49]).any() and not np.isnan(P[s:s + 49]).any() and not np.isnan(B[s])]
-    wet = [s for s in starts if P[s + 1:s + 37].sum() >= 5]
+    have_T = (~np.isnan(T)).mean() > 0.5
+    ddfs = (0.0, 0.1, 0.2, 0.35, 0.5) if have_T else (0.0,)
+    inputs = {d: snow_inputs(P, T, d) for d in ddfs}
+    B0 = Bs[0]
+    starts = np.array([s for s in range(24 * BASE_DAYS, n - HORIZON - 1, 6)
+                       if not np.isnan(H[s:s + 49]).any() and not np.isnan(P[s:s + 49]).any() and not np.isnan(B0[s])])
+    wet = np.array([s for s in starts if inputs[ddfs[-1]][0][s + 1:s + 37].sum() >= 5 or P[s + 1:s + 37].sum() >= 5])
+    recent = n - 24 * RECENT_DAYS
+    w_wet = np.where(wet >= recent, RECENT_W, 1.0)[:, None]
+    dry = starts[::4]
+    w_dry = np.where(dry >= recent, RECENT_W, 1.0)
     hz = np.array([12, 24, 48])
     best = None
-    for bq, B in Bs.items():
-      for a in (0.9, 0.93, 0.95, 0.96, 0.97, 0.975, 0.98, 0.985, 0.99, 0.995):
-        for g in (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.4, 1.7, 2.0):
-            for loss in (0.0, 0.1, 0.2, 0.3, 0.5, 0.8, 1.0):
-                # skóre: deštivé situace (12/24/48 h) + všechny situace na 48 h, aby model neujížděl ani za sucha
-                e = [simulate(H[s] - B[s], B[s], P[s + 1:s + 49], a, g, loss)[hz - 1] - H[s + hz] for s in wet]
-                d = [simulate(H[s] - B[s], B[s], P[s + 1:s + 49], a, g, loss)[47] - H[s + 48] for s in starts[::4]]
-                mae = float(np.abs(e).mean()) + float(np.abs(d).mean())
-                if best is None or mae < best[0]:
-                    best = (mae, bq, a, g, loss)
-    _, bq, a, g, loss = best
+    for ddf in ddfs:
+        I = inputs[ddf][0]
+        for bq, B in Bs.items():
+            for a in (0.9, 0.93, 0.95, 0.96, 0.97, 0.975, 0.98, 0.985, 0.99, 0.995):
+                for g in (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.4, 1.7, 2.0):
+                    for loss in (0.0, 0.1, 0.2, 0.3, 0.5, 0.8, 1.0):
+                        e = sim_vec(wet, H, B, I, a, g, loss)[:, hz - 1] - H[wet[:, None] + hz]
+                        d = sim_vec(dry, H, B, I, a, g, loss)[:, 47] - H[dry + 48]
+                        sc = float((np.abs(e) * w_wet).sum() / (w_wet.sum() * 3)) + float((np.abs(d) * w_dry).sum() / w_dry.sum())
+                        if best is None or sc < best[0]:
+                            best = (sc, ddf, bq, a, g, loss)
+    _, ddf, bq, a, g, loss = best
     B = Bs[bq]
-    # historická chyba podle horizontu (všechna období, se skutečnými srážkami)
-    long_starts = [s for s in starts[::2] if s + HORIZON < n and not np.isnan(H[s:s + HORIZON + 1]).any()
-                   and not np.isnan(P[s:s + HORIZON + 1]).any()]
-    err = np.array([simulate(H[s] - B[s], B[s], P[s + 1:s + HORIZON + 1], a, g, loss) - H[s + 1:s + HORIZON + 1] for s in long_starts])
+    I, snow = inputs[ddf]
+    # historická chyba podle horizontu (se skutečnými srážkami)
+    long_starts = np.array([s for s in starts[::2] if not np.isnan(H[s:s + HORIZON + 1]).any()])
+    err = sim_vec(long_starts, H, B, I, a, g, loss, HORIZON) - H[long_starts[:, None] + np.arange(1, HORIZON + 1)]
     q10, q90 = np.percentile(err, 10, axis=0), np.percentile(err, 90, axis=0)
-    wet_m = np.abs([simulate(H[s] - B[s], B[s], P[s + 1:s + 49], a, g, loss)[hz - 1] - H[s + hz] for s in wet]).mean(axis=0)
-    wet_p = np.abs([H[s] - H[s + hz] for s in wet]).mean(axis=0)
+    wet_m = np.abs(sim_vec(wet, H, B, I, a, g, loss)[:, hz - 1] - H[wet[:, None] + hz]).mean(axis=0)
+    wet_p = np.abs(H[wet][:, None] - H[wet[:, None] + hz]).mean(axis=0)
+    rec = wet[wet >= recent]
+    rec_m = np.abs(sim_vec(rec, H, B, I, a, g, loss)[:, 47] - H[rec + 48]).mean() if len(rec) else None
     info = {"zaklad_percentil_7d": bq, "a": a, "g_cm_na_mm": g, "ztrata_mm_h": loss, "polocas_opadani_h": round(float(np.log(0.5) / np.log(a)), 1),
+            "tani_mm_h_na_stupen": ddf, "teplota_k_dispozici": bool(have_T),
             "chyba_dest_cm": {f"{h}h": round(float(m), 2) for h, m in zip(hz, wet_m)},
             "chyba_beze_zmeny_cm": {f"{h}h": round(float(m), 2) for h, m in zip(hz, wet_p)},
-            "pocet_destivych_situaci": len(wet), "pocet_test_situaci": len(long_starts)}
-    return B, a, g, loss, q10, q90, info
+            "chyba_dest_poslednich_45_dni_48h_cm": None if rec_m is None else round(float(rec_m), 2),
+            "pocet_destivych_situaci": int(len(wet)), "pocet_test_situaci": int(len(long_starts)),
+            "naucen_z_dat_do": None}
+    return B, a, g, loss, ddf, snow, q10, q90, info
+
+
+def load_temperature(h0: int, n: int):
+    """-> (T pro minulost zarovnané na řadu, dict hodina→T pro budoucnost)."""
+    import csv
+    T = np.full(n, np.nan)
+    fut = {}
+    d = ROOT / "docs" / "data"
+    for name, target in (("teplota.csv", None), ("teplota_predpoved.csv", fut)):
+        p = d / name
+        if not p.exists():
+            continue
+        with p.open(encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                h = int(dt.datetime.fromisoformat(r["cas_utc"].replace("Z", "+00:00")).timestamp() // 3600)
+                v = float(r["teplota_c"])
+                if target is None:
+                    if 0 <= h - h0 < n:
+                        T[h - h0] = v
+                else:
+                    target[h] = v
+    return T, fut
 
 
 def iso(h: int) -> str:
@@ -127,7 +210,9 @@ def main() -> None:
     with np.errstate(all="ignore"):
         P = np.nanmean(np.vstack([R[k] for k in RAIN_STATIONS]), axis=0)
     Bs = {q: base_series(H, q) for q in (0, 10, 25, 50)}
-    B, a, g, loss, q10, q90, info = fit(H, P, Bs)
+    T, T_fut = load_temperature(h0, len(H))
+    B, a, g, loss, ddf, snow, q10, q90, info = fit(H, P, T, Bs)
+    info["naucen_z_dat_do"] = iso(h0 + int(np.where(~np.isnan(H))[0][-1]))
 
     s = int(np.where(~np.isnan(H))[0][-1])  # poslední hodina s hladinou
     t_s = h0 + s
@@ -150,7 +235,8 @@ def main() -> None:
     ens = ens[cover >= hz][:, :hz]
     fut = fut[:hz]
 
-    sims = np.array([simulate(H[s] - B[s], B[s], m, a, g, loss) for m in ens])
+    Tf = np.array([T[h - h0] if h - h0 < len(T) and not np.isnan(T[h - h0]) else T_fut.get(int(h), np.nan) for h in fut])
+    sims = np.array([simulate(H[s] - B[s], B[s], m, a, g, loss, Tf, float(snow[s]), ddf) for m in ens])
     lev_med = np.median(sims, axis=0)
     lev_lo = np.percentile(sims, 10, axis=0) + q10[:hz]
     lev_hi = np.percentile(sims, 90, axis=0) + q90[:hz]
@@ -174,6 +260,7 @@ def main() -> None:
         "pocet_clenu": int(len(ens)),
         "horizont_do": iso(int(fut[-1])),
         "model": info,
+        "snih_zasoba_mm": round(float(snow[s]), 1),
         "start": {"cas": iso(t_s), "hladina_cm": round(float(H[s]), 1), "zakladni_hladina_cm": round(float(B[s]), 1)},
         "srazky": {"24h": sums(24), "48h": sums(48), "3d": sums(72), "7d": sums(168)},
         "hladina": {"24h": at(24), "48h": at(48), "3d": at(72), "7d": at(168)},
@@ -187,7 +274,7 @@ def main() -> None:
         },
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"Model: a={a} g={g} ztráta={loss}; chyba 48h v dešti {info['chyba_dest_cm']['48h']} cm "
+    print(f"Model: tání={ddf} sníh={snow[s]:.1f} mm, a={a} g={g} ztráta={loss}; chyba 48h v dešti {info['chyba_dest_cm']['48h']} cm "
           f"(beze změny {info['chyba_beze_zmeny_cm']['48h']} cm)")
     print("Srážky:", {k: v["median"] for k, v in out["srazky"].items()}, "| hladina:", {k: v["median"] for k, v in out["hladina"].items()})
 

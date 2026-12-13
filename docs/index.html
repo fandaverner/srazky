@@ -249,7 +249,12 @@ function forecast() {
   }).join('');
   document.getElementById('fc-note').innerHTML = `<b>Jen odhad.</b> Model: po 1 mm srážek (nad ${fmt(m.ztrata_mm_h, 1)} mm/h) stoupne hladina asi o ${fmt(m.g_cm_na_mm, 1)} cm, ` +
     `vzestup pak opadá s poločasem ${fmt(m.polocas_opadani_h)} h. Na minulých deštích se model mýlil na 48 h v průměru o ${fmt(m.chyba_dest_cm['48h'], 1)} cm ` +
-    `(odhad „beze změny“ o ${fmt(m.chyba_beze_zmeny_cm['48h'], 1)} cm). Nepočítá s táním sněhu, zamrzáním ani nasycenou půdou.`;
+    `(odhad „beze změny“ o ${fmt(m.chyba_beze_zmeny_cm['48h'], 1)} cm). ` +
+    `Model se při každém stažení znovu učí z celé naměřené historie, posledních 45 dní má trojnásobnou váhu` +
+    (m.naucen_z_dat_do ? ` (naučeno z dat do ${new Date(m.naucen_z_dat_do).toLocaleString('cs-CZ')})` : '') + '. ' +
+    (m.tani_mm_h_na_stupen > 0 ? `Počítá i se sněhem: pod 0,5 °C srážky ukládá jako sníh, při oblevě taje asi ${fmt(m.tani_mm_h_na_stupen, 2)} mm/h na 1 °C` +
+      (FC.snih_zasoba_mm > 0 ? `, teď odhaduje zásobu ${fmt(FC.snih_zasoba_mm, 1)} mm vody ve sněhu.` : '.')
+     : (m.teplota_k_dispozici ? 'Teplotu a sníh sleduje, ale zatím z dat nevyplývá, že by odhad zlepšily.' : 'Tání sněhu zatím nezná.'));
 }
 
 function verification() {
