@@ -97,10 +97,20 @@ footer a { color: inherit; }
     <div class="seg" id="agg">
       <button data-a="h" aria-pressed="true">po hodinách</button><button data-a="d">po dnech</button>
     </div>
+    <label class="label" style="margin-left:12px;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="past"> minulé odhady hladiny</label>
   </div>
   <div id="chart"></div>
   <p class="note" id="wunote" hidden>Šrafované sloupce jsou <b>neoficiální</b> amatérské stanice Weather Underground. Mohou v nich být občas chyby měření.</p>
   <p id="err"></p>
+
+  <section id="ov" hidden>
+    <h2>Odhad hladiny vs. skutečnost</h2>
+    <p class="lead" id="ov-lead"></p>
+    <div class="tbl"><table id="ov-sum"></table></div>
+    <h3 style="font-size:16px;margin:20px 0 6px">Jednotlivé odhady hladiny</h3>
+    <p class="sub" style="margin-bottom:8px">Každá předpověď se ukládá do historie. Kladná chyba = odhad byl vyšší než skutečnost.</p>
+    <div class="tbl"><table id="ov-rows"></table></div>
+  </section>
 
   <h2>Která stanice má největší vliv na hladinu</h2>
   <p class="lead" id="an-lead"></p>
@@ -150,8 +160,8 @@ const STATIONS = [
 ];
 const SNAME = Object.fromEntries(STATIONS.map(s => [s.id, s]));
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const state = {days: 7, agg: 'h'};
-let H = [], R = {}, AN = null, FC = null;
+const state = {days: 7, agg: 'h', past: false};
+let H = [], R = {}, AN = null, FC = null, OV = null, PAST = [];
 
 function parseCSV(t) {
   const [head, ...lines] = t.trim().split('\n');
@@ -165,10 +175,16 @@ const label = s => s.name + (s.wu ? ' – neoficiální' : '');
 const dotHtml = s => `<span class="dot${s.wu ? ' hatch' : ''}" style="background:var(${s.color});color:var(${s.color})"></span>`;
 
 async function load() {
-  const [hTxt, rTxt, wTxt, an, fc] = await Promise.all([
+  const [hTxt, rTxt, wTxt, an, fc, ov, pastTxt] = await Promise.all([
     get('data/horovice.csv', 'text'), get('data/srazky.csv', 'text'), get('data/srazky_wu.csv', 'text'), get('data/analyza.json', 'json'),
-    get('data/predpoved.json', 'json'),
+    get('data/predpoved.json', 'json'), get('data/overeni.json', 'json'), get('data/predpoved_historie_hladina.csv', 'text'),
   ]);
+  OV = ov;
+  if (pastTxt) {
+    const g = new Map();
+    for (const r of parseCSV(pastTxt)) { if (!g.has(r.vytvoreno)) g.set(r.vytvoreno, []); g.get(r.vytvoreno).push({t: new Date(r.cas), v: num(r.median)}); }
+    PAST = [...g].map(([k, v]) => ({t0: new Date(k), pts: v}));
+  }
   if (!hTxt) throw new Error('chybí horovice.csv');
   H = parseCSV(hTxt).map(r => ({t: new Date(r.cas_utc), h: num(r.hladina_cm), q: num(r.prutok_m3s), w: num(r.teplota_c)}));
   for (const s of STATIONS) R[s.id] = [];
@@ -236,6 +252,34 @@ function forecast() {
     `(odhad „beze změny“ o ${fmt(m.chyba_beze_zmeny_cm['48h'], 1)} cm). Nepočítá s táním sněhu, zamrzáním ani nasycenou půdou.`;
 }
 
+function verification() {
+  const sec = document.getElementById('ov');
+  if (!OV || !OV.predpovedi?.length) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const lab = {'24h': '24 hodin', '48h': '48 hodin', '3d': '3 dny', '7d': 'týden'};
+  const S = OV.souhrn, h48 = S['48h']?.hladina;
+  document.getElementById('ov-lead').innerHTML = h48
+    ? `Odhad hladiny na 48 h se zatím v průměru mýlil o <b>${fmt(h48.prumerna_chyba, 1)} cm</b> (${h48.pocet} odhadů), ` +
+      `${h48.zkresleni < -0.5 ? 'spíš <b>podhodnocoval</b>' : h48.zkresleni > 0.5 ? 'spíš <b>nadhodnocoval</b>' : 'bez výrazného posunu'}. ` +
+      `Do rozpětí se skutečnost vešla v ${fmt(h48.v_rozpeti * 100)} % případů.`
+    : 'Zatím nejsou žádné odhady, jejichž období už skončilo.';
+  const cell = (v, d, u) => v ? `<td class="num">${fmt(v.prumerna_chyba, d)} ${u}</td><td class="num">${v.zkresleni > 0 ? '+' : ''}${fmt(v.zkresleni, d)} ${u}</td><td class="num">${fmt(v.v_rozpeti * 100)} %</td><td class="num">${v.pocet}</td>` : '<td colspan="4" class="num">zatím nelze vyhodnotit</td>';
+  document.getElementById('ov-sum').innerHTML = `<thead><tr><th>Odhad na</th><th class="num">Hladina – prům. chyba</th><th class="num">Posun</th><th class="num">V rozpětí</th><th class="num">Počet</th>` +
+    `<th class="num">Srážky – prům. chyba</th><th class="num">Posun</th><th class="num">V rozpětí</th><th class="num">Počet</th></tr></thead><tbody>` +
+    Object.keys(lab).map(k => `<tr><td>${lab[k]}</td>${cell(S[k]?.hladina, 1, 'cm')}${cell(S[k]?.srazky, 1, 'mm')}</tr>`).join('') + '</tbody>';
+  const rows = OV.predpovedi.filter(r => r.horizont !== '7d').slice().reverse().slice(0, 30);
+  const dtf = x => new Date(x).toLocaleString('cs-CZ', {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'});
+  document.getElementById('ov-rows').innerHTML = `<thead><tr><th>Vytvořeno</th><th>Na</th><th>Čas odhadu</th><th class="num">Výchozí</th><th class="num">Odhad (rozpětí)</th><th class="num">Skutečnost</th><th class="num">Chyba</th><th class="num">Srážky odhad / skut.</th></tr></thead><tbody>` +
+    rows.map(r => {
+      const e = r.hladina_skutecnost == null ? null : r.hladina_median - r.hladina_skutecnost;
+      return `<tr><td>${dtf(r.vytvoreno)}</td><td>${lab[r.horizont]}</td><td>${dtf(r.hladina_cas)}</td><td class="num">${fmt(r.hladina_start)} cm</td>` +
+        `<td class="num">${fmt(r.hladina_median)} cm (${fmt(r.hladina_p10)}–${fmt(r.hladina_p90)})</td>` +
+        `<td class="num">${r.hladina_skutecnost == null ? '<span class="sub">čeká se</span>' : fmt(r.hladina_skutecnost) + ' cm'}</td>` +
+        `<td class="num">${e == null ? '' : '<b>' + (e > 0 ? '+' : '') + fmt(e) + ' cm</b>'}</td>` +
+        `<td class="num">${fmt(r.srazky_median, 1)} / ${r.srazky_skutecnost == null ? '–' : fmt(r.srazky_skutecnost, 1)} mm</td></tr>`;
+    }).join('') + '</tbody>';
+}
+
 function hoverlabel() {
   return {bgcolor: css('--surface-2'), bordercolor: css('--border'), font: {color: css('--text'), size: 13}};
 }
@@ -254,6 +298,10 @@ function draw() {
     hovertemplate: '%{y} cm<extra>Hladina</extra>',
   }];
   const fcColor = css('--s-level');
+  if (state.past) PAST.filter(p => !FC || +p.t0 !== +new Date(FC.vygenerovano)).forEach((p, i) => traces.push({
+    x: p.pts.map(r => r.t), y: p.pts.map(r => r.v), type: 'scatter', mode: 'lines', yaxis: 'y', showlegend: false,
+    line: {color: css('--thr'), width: 1, dash: 'dot'}, opacity: 0.8,
+    hovertemplate: '%{y} cm<extra>odhad z ' + p.t0.toLocaleString('cs-CZ', {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'}) + '</extra>'}));
   if (FC) {
     const lvlStart = {t: new Date(FC.start.cas), h: FC.start.hladina_cm};
     const xs = [lvlStart.t, ...FC.t];
@@ -478,7 +526,8 @@ function bind(id, key, attr) {
 }
 bind('range', 'days', 'd'); bind('agg', 'agg', 'a');
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); analysis(); periodAnalysis(); });
-load().then(() => { tiles(); forecast(); draw(); analysis(); setPeriod('30'); }).catch(e => { document.getElementById('err').textContent = 'Nepodařilo se načíst data: ' + e; });
+document.getElementById('past').addEventListener('change', e => { state.past = e.target.checked; draw(); });
+load().then(() => { tiles(); forecast(); verification(); draw(); analysis(); setPeriod('30'); }).catch(e => { document.getElementById('err').textContent = 'Nepodařilo se načíst data: ' + e; });
 </script>
 </body>
 </html>
