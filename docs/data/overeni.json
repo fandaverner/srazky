@@ -1,46 +1,46 @@
 {
- "vygenerovano": "2026-12-18T05:41:16Z",
+ "vygenerovano": "2026-12-18T13:07:22Z",
  "souhrn": {
   "24h": {
    "srazky": {
-    "pocet": 28,
-    "prumerna_chyba": 1.27,
-    "zkresleni": -0.91,
+    "pocet": 29,
+    "prumerna_chyba": 1.23,
+    "zkresleni": -0.88,
     "v_rozpeti": 0.79
    },
    "hladina": {
-    "pocet": 28,
-    "prumerna_chyba": 3.19,
-    "zkresleni": -3.01,
-    "v_rozpeti": 0.75
+    "pocet": 29,
+    "prumerna_chyba": 3.11,
+    "zkresleni": -2.87,
+    "v_rozpeti": 0.76
    }
   },
   "48h": {
    "srazky": {
-    "pocet": 25,
-    "prumerna_chyba": 2.54,
-    "zkresleni": -2.26,
-    "v_rozpeti": 0.76
+    "pocet": 26,
+    "prumerna_chyba": 2.44,
+    "zkresleni": -2.17,
+    "v_rozpeti": 0.77
    },
    "hladina": {
-    "pocet": 25,
-    "prumerna_chyba": 6.89,
-    "zkresleni": -6.44,
-    "v_rozpeti": 0.52
+    "pocet": 26,
+    "prumerna_chyba": 6.72,
+    "zkresleni": -6.29,
+    "v_rozpeti": 0.5
    }
   },
   "3d": {
    "srazky": {
-    "pocet": 24,
-    "prumerna_chyba": 3.23,
-    "zkresleni": -2.56,
-    "v_rozpeti": 0.71
+    "pocet": 25,
+    "prumerna_chyba": 3.11,
+    "zkresleni": -2.47,
+    "v_rozpeti": 0.72
    },
    "hladina": {
-    "pocet": 24,
-    "prumerna_chyba": 7.76,
-    "zkresleni": -7.28,
-    "v_rozpeti": 0.42
+    "pocet": 25,
+    "prumerna_chyba": 7.58,
+    "zkresleni": -7.13,
+    "v_rozpeti": 0.4
    }
   },
   "7d": {
@@ -1640,8 +1640,8 @@
    "hladina_median": 39.6,
    "hladina_p10": 36.0,
    "hladina_p90": 42.1,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 0.4,
+   "hladina_skutecnost": 43.0
   },
   {
    "vytvoreno": "2026-12-15T12:07:33Z",
@@ -1688,8 +1688,8 @@
    "hladina_median": 41.6,
    "hladina_p10": 38.6,
    "hladina_p90": 43.9,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 0.0,
+   "hladina_skutecnost": 44.0
   },
   {
    "vytvoreno": "2026-12-16T06:02:29Z",
@@ -1864,8 +1864,8 @@
    "hladina_median": 45.0,
    "hladina_p10": 42.7,
    "hladina_p90": 47.2,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 0.0,
+   "hladina_skutecnost": 44.0
   },
   {
    "vytvoreno": "2026-12-17T10:13:38Z",
@@ -2104,6 +2104,70 @@
    "hladina_median": 43.1,
    "hladina_p10": 37.7,
    "hladina_p90": 48.6,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-18T13:07:22Z",
+   "horizont": "24h",
+   "od": "2026-12-18T13:00:00Z",
+   "do": "2026-12-19T13:00:00Z",
+   "hladina_cas": "2026-12-19T13:00:00Z",
+   "srazky_median": 0.1,
+   "srazky_p10": 0.0,
+   "srazky_p90": 0.3,
+   "hladina_start": 43.0,
+   "hladina_median": 42.6,
+   "hladina_p10": 40.2,
+   "hladina_p90": 44.9,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-18T13:07:22Z",
+   "horizont": "48h",
+   "od": "2026-12-18T13:00:00Z",
+   "do": "2026-12-20T13:00:00Z",
+   "hladina_cas": "2026-12-20T13:00:00Z",
+   "srazky_median": 0.5,
+   "srazky_p10": 0.0,
+   "srazky_p90": 1.7,
+   "hladina_start": 43.0,
+   "hladina_median": 42.5,
+   "hladina_p10": 39.2,
+   "hladina_p90": 45.6,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-18T13:07:22Z",
+   "horizont": "3d",
+   "od": "2026-12-18T13:00:00Z",
+   "do": "2026-12-21T13:00:00Z",
+   "hladina_cas": "2026-12-21T13:00:00Z",
+   "srazky_median": 2.0,
+   "srazky_p10": 0.4,
+   "srazky_p90": 7.5,
+   "hladina_start": 43.0,
+   "hladina_median": 43.0,
+   "hladina_p10": 38.6,
+   "hladina_p90": 48.3,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-18T13:07:22Z",
+   "horizont": "7d",
+   "od": "2026-12-18T13:00:00Z",
+   "do": "2026-12-25T13:00:00Z",
+   "hladina_cas": "2026-12-25T13:00:00Z",
+   "srazky_median": 6.5,
+   "srazky_p10": 2.1,
+   "srazky_p90": 14.7,
+   "hladina_start": 43.0,
+   "hladina_median": 43.5,
+   "hladina_p10": 37.8,
+   "hladina_p90": 49.2,
    "srazky_skutecnost": null,
    "hladina_skutecnost": null
   }
