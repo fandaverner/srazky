@@ -1,60 +1,60 @@
 {
- "vygenerovano": "2026-12-20T12:43:02Z",
+ "vygenerovano": "2026-12-20T19:26:28Z",
  "souhrn": {
   "24h": {
    "srazky": {
-    "pocet": 36,
-    "prumerna_chyba": 1.0,
+    "pocet": 37,
+    "prumerna_chyba": 0.99,
     "zkresleni": -0.7,
-    "v_rozpeti": 0.83
+    "v_rozpeti": 0.84
    },
    "hladina": {
-    "pocet": 36,
-    "prumerna_chyba": 2.76,
-    "zkresleni": -2.06,
+    "pocet": 37,
+    "prumerna_chyba": 2.72,
+    "zkresleni": -1.97,
     "v_rozpeti": 0.81
    }
   },
   "48h": {
    "srazky": {
-    "pocet": 32,
-    "prumerna_chyba": 2.01,
+    "pocet": 34,
+    "prumerna_chyba": 2.03,
     "zkresleni": -1.73,
-    "v_rozpeti": 0.81
+    "v_rozpeti": 0.79
    },
    "hladina": {
-    "pocet": 32,
-    "prumerna_chyba": 5.8,
-    "zkresleni": -4.93,
-    "v_rozpeti": 0.59
+    "pocet": 34,
+    "prumerna_chyba": 5.55,
+    "zkresleni": -4.55,
+    "v_rozpeti": 0.62
    }
   },
   "3d": {
    "srazky": {
-    "pocet": 29,
-    "prumerna_chyba": 2.7,
-    "zkresleni": -2.1,
-    "v_rozpeti": 0.76
+    "pocet": 30,
+    "prumerna_chyba": 2.62,
+    "zkresleni": -2.04,
+    "v_rozpeti": 0.77
    },
    "hladina": {
-    "pocet": 29,
-    "prumerna_chyba": 6.88,
-    "zkresleni": -6.3,
-    "v_rozpeti": 0.45
+    "pocet": 30,
+    "prumerna_chyba": 6.73,
+    "zkresleni": -6.0,
+    "v_rozpeti": 0.47
    }
   },
   "7d": {
    "srazky": {
-    "pocet": 19,
-    "prumerna_chyba": 6.34,
-    "zkresleni": -6.16,
-    "v_rozpeti": 0.79
+    "pocet": 22,
+    "prumerna_chyba": 6.03,
+    "zkresleni": -5.88,
+    "v_rozpeti": 0.82
    },
    "hladina": {
-    "pocet": 19,
-    "prumerna_chyba": 12.92,
-    "zkresleni": -12.92,
-    "v_rozpeti": 0.11
+    "pocet": 22,
+    "prumerna_chyba": 12.1,
+    "zkresleni": -12.1,
+    "v_rozpeti": 0.09
    }
   }
  },
@@ -1336,8 +1336,8 @@
    "hladina_median": 32.4,
    "hladina_p10": 27.2,
    "hladina_p90": 37.6,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 20.3,
+   "hladina_skutecnost": 40.0
   },
   {
    "vytvoreno": "2026-12-13T15:06:13Z",
@@ -1400,8 +1400,8 @@
    "hladina_median": 33.5,
    "hladina_p10": 28.2,
    "hladina_p90": 39.4,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 20.6,
+   "hladina_skutecnost": 40.0
   },
   {
    "vytvoreno": "2026-12-13T16:01:59Z",
@@ -1464,8 +1464,8 @@
    "hladina_median": 33.3,
    "hladina_p10": 27.9,
    "hladina_p90": 39.5,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 21.1,
+   "hladina_skutecnost": 40.0
   },
   {
    "vytvoreno": "2026-12-13T22:00:19Z",
@@ -1960,8 +1960,8 @@
    "hladina_median": 42.5,
    "hladina_p10": 38.7,
    "hladina_p90": 46.3,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 0.9,
+   "hladina_skutecnost": 40.0
   },
   {
    "vytvoreno": "2026-12-17T17:59:23Z",
@@ -2136,8 +2136,8 @@
    "hladina_median": 42.5,
    "hladina_p10": 39.2,
    "hladina_p90": 45.6,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 0.0,
+   "hladina_skutecnost": 40.0
   },
   {
    "vytvoreno": "2026-12-18T13:07:22Z",
@@ -2200,8 +2200,8 @@
    "hladina_median": 42.5,
    "hladina_p10": 39.0,
    "hladina_p90": 45.7,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 4.6,
+   "hladina_skutecnost": 42.0
   },
   {
    "vytvoreno": "2026-12-18T19:54:22Z",
@@ -2376,8 +2376,8 @@
    "hladina_median": 41.1,
    "hladina_p10": 38.7,
    "hladina_p90": 43.8,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 0.9,
+   "hladina_skutecnost": 40.0
   },
   {
    "vytvoreno": "2026-12-19T17:13:42Z",
@@ -2616,6 +2616,70 @@
    "hladina_median": 42.3,
    "hladina_p10": 35.9,
    "hladina_p90": 47.4,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-20T19:26:28Z",
+   "horizont": "24h",
+   "od": "2026-12-20T19:00:00Z",
+   "do": "2026-12-21T19:00:00Z",
+   "hladina_cas": "2026-12-21T19:00:00Z",
+   "srazky_median": 0.9,
+   "srazky_p10": 0.2,
+   "srazky_p90": 3.7,
+   "hladina_start": 42.5,
+   "hladina_median": 42.1,
+   "hladina_p10": 39.4,
+   "hladina_p90": 45.5,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-20T19:26:28Z",
+   "horizont": "48h",
+   "od": "2026-12-20T19:00:00Z",
+   "do": "2026-12-22T19:00:00Z",
+   "hladina_cas": "2026-12-22T19:00:00Z",
+   "srazky_median": 1.1,
+   "srazky_p10": 0.2,
+   "srazky_p90": 3.8,
+   "hladina_start": 42.5,
+   "hladina_median": 41.4,
+   "hladina_p10": 37.9,
+   "hladina_p90": 44.5,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-20T19:26:28Z",
+   "horizont": "3d",
+   "od": "2026-12-20T19:00:00Z",
+   "do": "2026-12-23T19:00:00Z",
+   "hladina_cas": "2026-12-23T19:00:00Z",
+   "srazky_median": 1.5,
+   "srazky_p10": 0.5,
+   "srazky_p90": 4.0,
+   "hladina_start": 42.5,
+   "hladina_median": 41.2,
+   "hladina_p10": 37.4,
+   "hladina_p90": 44.3,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-20T19:26:28Z",
+   "horizont": "7d",
+   "od": "2026-12-20T19:00:00Z",
+   "do": "2026-12-27T19:00:00Z",
+   "hladina_cas": "2026-12-27T19:00:00Z",
+   "srazky_median": 10.7,
+   "srazky_p10": 3.1,
+   "srazky_p90": 20.2,
+   "hladina_start": 42.5,
+   "hladina_median": 42.4,
+   "hladina_p10": 36.3,
+   "hladina_p90": 48.5,
    "srazky_skutecnost": null,
    "hladina_skutecnost": null
   }
