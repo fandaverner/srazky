@@ -1,46 +1,46 @@
 {
- "vygenerovano": "2026-12-22T02:47:17Z",
+ "vygenerovano": "2026-12-22T10:34:20Z",
  "souhrn": {
   "24h": {
    "srazky": {
-    "pocet": 42,
-    "prumerna_chyba": 1.36,
-    "zkresleni": -1.1,
+    "pocet": 43,
+    "prumerna_chyba": 1.33,
+    "zkresleni": -1.08,
     "v_rozpeti": 0.79
    },
    "hladina": {
-    "pocet": 42,
-    "prumerna_chyba": 2.97,
-    "zkresleni": -2.31,
+    "pocet": 43,
+    "prumerna_chyba": 2.91,
+    "zkresleni": -2.25,
     "v_rozpeti": 0.74
    }
   },
   "48h": {
    "srazky": {
-    "pocet": 38,
-    "prumerna_chyba": 2.59,
-    "zkresleni": -2.33,
-    "v_rozpeti": 0.71
+    "pocet": 39,
+    "prumerna_chyba": 2.67,
+    "zkresleni": -2.41,
+    "v_rozpeti": 0.69
    },
    "hladina": {
-    "pocet": 38,
-    "prumerna_chyba": 5.43,
-    "zkresleni": -4.53,
-    "v_rozpeti": 0.61
+    "pocet": 39,
+    "prumerna_chyba": 5.39,
+    "zkresleni": -4.52,
+    "v_rozpeti": 0.59
    }
   },
   "3d": {
    "srazky": {
-    "pocet": 35,
-    "prumerna_chyba": 3.21,
-    "zkresleni": -2.71,
-    "v_rozpeti": 0.66
+    "pocet": 36,
+    "prumerna_chyba": 3.31,
+    "zkresleni": -2.83,
+    "v_rozpeti": 0.64
    },
    "hladina": {
-    "pocet": 35,
-    "prumerna_chyba": 6.27,
-    "zkresleni": -5.65,
-    "v_rozpeti": 0.54
+    "pocet": 36,
+    "prumerna_chyba": 6.15,
+    "zkresleni": -5.54,
+    "v_rozpeti": 0.56
    }
   },
   "7d": {
@@ -2344,8 +2344,8 @@
    "hladina_median": 42.3,
    "hladina_p10": 38.4,
    "hladina_p90": 46.6,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 8.3,
+   "hladina_skutecnost": 44.0
   },
   {
    "vytvoreno": "2026-12-19T09:29:22Z",
@@ -2520,8 +2520,8 @@
    "hladina_median": 41.0,
    "hladina_p10": 37.0,
    "hladina_p90": 44.9,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 8.3,
+   "hladina_skutecnost": 45.0
   },
   {
    "vytvoreno": "2026-12-20T05:25:37Z",
@@ -2760,8 +2760,8 @@
    "hladina_median": 44.4,
    "hladina_p10": 42.1,
    "hladina_p90": 46.8,
-   "srazky_skutecnost": null,
-   "hladina_skutecnost": null
+   "srazky_skutecnost": 0.1,
+   "hladina_skutecnost": 44.0
   },
   {
    "vytvoreno": "2026-12-21T10:57:52Z",
@@ -2936,6 +2936,70 @@
    "hladina_median": 41.7,
    "hladina_p10": 36.4,
    "hladina_p90": 47.1,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-22T10:34:20Z",
+   "horizont": "24h",
+   "od": "2026-12-22T10:00:00Z",
+   "do": "2026-12-23T10:00:00Z",
+   "hladina_cas": "2026-12-23T10:00:00Z",
+   "srazky_median": 0.0,
+   "srazky_p10": 0.0,
+   "srazky_p90": 0.2,
+   "hladina_start": 44.0,
+   "hladina_median": 42.6,
+   "hladina_p10": 40.2,
+   "hladina_p90": 44.9,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-22T10:34:20Z",
+   "horizont": "48h",
+   "od": "2026-12-22T10:00:00Z",
+   "do": "2026-12-24T10:00:00Z",
+   "hladina_cas": "2026-12-24T10:00:00Z",
+   "srazky_median": 3.4,
+   "srazky_p10": 0.5,
+   "srazky_p90": 9.2,
+   "hladina_start": 44.0,
+   "hladina_median": 43.7,
+   "hladina_p10": 38.7,
+   "hladina_p90": 49.7,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-22T10:34:20Z",
+   "horizont": "3d",
+   "od": "2026-12-22T10:00:00Z",
+   "do": "2026-12-25T10:00:00Z",
+   "hladina_cas": "2026-12-25T10:00:00Z",
+   "srazky_median": 9.0,
+   "srazky_p10": 1.8,
+   "srazky_p90": 18.7,
+   "hladina_start": 44.0,
+   "hladina_median": 45.2,
+   "hladina_p10": 38.6,
+   "hladina_p90": 52.1,
+   "srazky_skutecnost": null,
+   "hladina_skutecnost": null
+  },
+  {
+   "vytvoreno": "2026-12-22T10:34:20Z",
+   "horizont": "7d",
+   "od": "2026-12-22T10:00:00Z",
+   "do": "2026-12-29T10:00:00Z",
+   "hladina_cas": "2026-12-29T10:00:00Z",
+   "srazky_median": 12.9,
+   "srazky_p10": 3.3,
+   "srazky_p90": 25.6,
+   "hladina_start": 44.0,
+   "hladina_median": 41.8,
+   "hladina_p10": 36.4,
+   "hladina_p90": 47.9,
    "srazky_skutecnost": null,
    "hladina_skutecnost": null
   }
